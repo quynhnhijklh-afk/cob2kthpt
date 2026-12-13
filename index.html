@@ -1939,23 +1939,16 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
       ` : '';
 
       const examRowsHtml = state.exams.map((exam, index) => {
-        const totalItems = getAllGradedItems(exam).length;
-        const totalPages = buildPagesStructure(exam).length;
         const isLast = index === state.exams.length - 1;
         return `
           <div class="flex flex-wrap items-center justify-between gap-3 py-3.5 px-2 border-b border-gray-200 hover:bg-gray-50 transition-colors">
-            <div class="flex items-start gap-3">
-              <div class="mt-0.5 w-6 h-6 rounded border border-orange-200 bg-orange-50 text-uehOrange flex items-center justify-center text-xs font-bold">
+            <div class="flex items-center gap-3">
+              <div class="w-6 h-6 rounded border border-orange-200 bg-orange-50 text-uehOrange flex items-center justify-center text-xs font-bold">
                 ≡
               </div>
-              <div>
-                <button onclick="openSetupForExam('${exam.id}')" class="text-left text-sm font-semibold text-uehOrange hover:underline">
-                  ${exam.title}
-                </button>
-                <div class="text-xs text-gray-500 mt-0.5">
-                  ${exam.description} • <span class="text-uehTeal font-medium">${totalItems} mục (${totalPages} trang)</span>
-                </div>
-              </div>
+              <button onclick="openSetupForExam('${exam.id}')" class="text-left text-sm font-semibold text-uehOrange hover:underline">
+                ${exam.title}
+              </button>
             </div>
             <button onclick="openSetupForExam('${exam.id}')"
               class="px-3.5 py-1.5 text-xs font-semibold rounded border transition-colors ${isLast ? 'bg-uehTeal text-white border-uehTeal hover:bg-uehTealDark' : 'bg-[#f4f5f7] text-gray-700 border-gray-300 hover:bg-gray-200'}">
