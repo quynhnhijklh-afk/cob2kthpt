@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThiThử | Hệ thống luyện thi trực tuyến - Học phần COB2 (UEH)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            uehOrange: '#f26522',
+            uehOrangeHover: '#d95314',
+            uehTeal: '#005b66',
+            uehTealDark: '#00464f',
+            uehLightBg: '#f4f4f4',
+            uehBorder: '#dee2e6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      background-color: #f5f5f5;
+      color: #212529;
+      margin: 0;
+    }
+    /* Thanh cuộn tinh tế cho bài đọc dài */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c1c7cd;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #9aa2aa;
+    }
+    /* Ô trạng thái câu hỏi giống hệt Moodle/LMSE UEH */
+    .q-nav-box {
+      width: 32px;
+      height: 36px;
+      border: 1px solid #adb5bd;
+      border-radius: 3px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.12s ease;
+    }
+    .q-nav-box:hover {
+      border-color: #005b66;
+      background-color: #f8f9fa;
+    }
+    .q-nav-box.active-page {
+      border: 2px solid #f26522;
+      box-shadow: 0 0 0 1px rgba(242, 101, 34, 0.25);
+    }
+    .q-nav-box.flagged::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      border-style: solid;
+      border-width: 0 9px 9px 0;
+      border-color: transparent #dc3545 transparent transparent;
+    }
+    .q-nav-bottom {
+      width: 100%;
+      height: 12px;
+      background-color: #ffffff;
+      border-top: 1px solid #dee2e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      line-height: 1;
+    }
+    .q-nav-box.answered .q-nav-bottom {
+      background-color: #6c757d;
+      border-top-color: #6c757d;
+    }
+    .q-nav-box.review-correct .q-nav-bottom {
+      background-color: #198754;
+      color: #fff;
+      border-top-color: #198754;
+    }
+    .q-nav-box.review-wrong .q-nav-bottom {
+      background-color: #dc3545;
+      color: #fff;
+      border-top-color: #dc3545;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP ORANGE BAR -->
+  <div class="w-full h-[3px] bg-uehOrange"></div>
+
+  <!-- HEADER -->
+  <header class="bg-white border-b border-gray-200">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+        <div class="text-[28px] sm:text-[32px] font-extrabold tracking-tight leading-none select-none">
+          <span class="text-uehTeal">Thi</span><span class="text-uehOrange">Thử</span>
+        </div>
+        <div class="h-8 w-[1px] bg-gray-300"></div>
+        <div class="text-xs sm:text-[13px] font-semibold text-uehTeal leading-tight">
+          Hệ thống<br/>luyện thi trực tuyến
+        </div>
+      </div>
+
+      <div class="text-right">
+        <div class="text-xs sm:text-[13px] font-semibold text-uehOrange">Luyện thi độc lập</div>
+        <div class="text-[11px] text-gray-500">Mô phỏng trải nghiệm LMSE của UEH • Học phần COB2</div>
+      </div>
+    </div>
+
+    <!-- MAIN NAVBAR -->
+    <nav class="bg-uehTeal text-white text-[13px] font-medium">
+      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between">
+        <div class="flex items-center flex-wrap">
+          <button id="nav-home" onclick="navigateTo('home')" class="nav-tab px-4 py-3 transition-colors bg-uehOrange text-white font-semibold">
+            Trang chủ
+          </button>
+          <button id="nav-course" onclick="navigateTo('course')" class="nav-tab px-4 py-3 hover:bg-uehTealDark transition-colors">
+            Học phần COB2
+          </button>
+          <button id="nav-custom" onclick="navigateTo('custom')" class="nav-tab px-4 py-3 hover:bg-uehTealDark transition-colors">
+            Tạo đề cá nhân
+          </button>
+          <button id="nav-history" onclick="navigateTo('history')" class="nav-tab px-4 py-3 hover:bg-uehTealDark transition-colors">
+            Lịch sử luyện thi
+          </button>
+        </div>
+        <div class="py-2.5 px-2 text-xs text-gray-100 flex items-center gap-1">
+          <span>Tiếng Việt (vi)</span>
+          <span class="text-[10px]">▼</span>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-[1320px] w-full mx-auto px-3 sm:px-6 py-4">
+    <div id="app-root"></div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-gray-200 mt-8 py-5 text-center text-xs text-gray-600 leading-relaxed">
+    <div class="font-semibold text-gray-700">Hệ thống luyện thi trực tuyến Học phần COB2 (Business English)</div>
+    <div>Đại học Kinh tế TP. Hồ Chí Minh (UEH) — Cấu trúc chuẩn: Listening (2 Parts/trang), Vocabulary (1 câu/trang), Reading (1 Part/trang)</div>
+    <div class="text-gray-400 mt-0.5">Website luyện thi độc lập mô phỏng giao diện LMSE phục vụ ôn tập sinh viên.</div>
+  </footer>
+
+  <!-- MODAL XÁC NHẬN (KHÔNG DÙNG ALERT/CONFIRM) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded shadow-xl max-w-md w-full p-6 border border-gray-200 animate-fadeIn">
+      <h3 id="modal-title" class="text-lg font-bold text-gray-800 mb-2">Xác nhận</h3>
+      <p id="modal-message" class="text-sm text-gray-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5">
+        <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+          Hủy
+        </button>
+        <button id="modal-confirm-btn" class="px-4 py-2 text-xs font-semibold bg-uehTeal hover:bg-uehTealDark text-white rounded">
+          Xác nhận
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden bg-gray-800 text-white text-xs px-4 py-3 rounded shadow-lg border-l-4 border-uehOrange"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU ĐỀ KTHP COB2 SỐ 1 (ĐẦY ĐỦ 100% NỘI DUNG TỪ FILE ĐÍNH KÈM)
+    // =========================================================================
+    const DEFAULT_EXAMS = [
+      {
+        id: 'cob2_de_1',
+        title: 'Đề mẫu KTHP COB2 - Đề số 1',
+        code: 'COB2-01',
+        description: '46 mục chấm điểm (41 câu chuẩn: Listening 2 Parts, Vocabulary 15 câu, Reading 2 Passages) - Đầy đủ đáp án & Script',
+        durationMinutes: 60,
+        // SECTION 1: LISTENING (Hiển thị cả Part 1 và Part 2 trên TRANG 1)
+        listening: {
+          part1: {
+            title: 'Part 1: Listen to the recording and choose the correct answer (A, B, C, or D).',
+            questions: [
+              {
+                id: 'L1_1',
+                displayNum: '1',
+                navLabel: '1',
+                text: 'What is the main reason NovaRetail decided to restructure its operations last quarter?',
+                options: {
+                  A: 'It lost a major patent lawsuit.',
+                  B: 'It suffered a sharp financial loss and shifting consumer demand.',
+                  C: 'It wanted to become a fully public company.',
+                  D: 'Its suppliers refused to offer credit terms.'
+                },
+                answer: 'B',
+                explanation: 'Trong đoạn hội thoại, Clara Tan nói: "a sharp financial loss in the prior period and shifting consumer demand."'
+              },
+              {
+                id: 'L1_2',
+                displayNum: '2',
+                navLabel: '2',
+                text: 'How did the company try to offset rising shipping expenses?',
+                options: {
+                  A: 'By bundling products and negotiating lower rates with carriers',
+                  B: 'By laying off all customer support staff',
+                  C: 'By switching exclusively to short selling',
+                  D: 'By increasing prices on all uniform products'
+                },
+                answer: 'A',
+                explanation: 'Clara giải thích: "we bundled complementary items together... and we negotiated tighter rates with our logistics carriers."'
+              },
+              {
+                id: 'L1_3',
+                displayNum: '3',
+                navLabel: '3',
+                text: 'What does the speaker say about the company’s clientele?',
+                options: {
+                  A: 'Most of them are one-time backpackers.',
+                  B: 'They prefer standardized items over customization.',
+                  C: 'A growing share consists of repeat buyers looking for value-added services.',
+                  D: 'They stopped buying after the company raised prices.'
+                },
+                answer: 'C',
+                explanation: 'Clientele đang dịch chuyển sang "repeat shoppers" và công ty mở rộng "value-added services".'
+              },
+              {
+                id: 'L1_4',
+                displayNum: '4',
+                navLabel: '4',
+                text: 'What warning does the finance director give about leverage?',
+                options: {
+                  A: 'Taking on too much debt can become risky if cash flows decelerate.',
+                  B: 'Leverage is illegal under current legislation.',
+                  C: 'It guarantees an immediate increase in credibility.',
+                  D: 'It eliminates the need to monitor performance metrics.'
+                },
+                answer: 'A',
+                explanation: 'Nếu doanh số chững lại (decelerate), các khoản thanh toán nợ cố định sẽ trở thành gánh nặng lớn.'
+              },
+              {
+                id: 'L1_5',
+                displayNum: '5',
+                navLabel: '5',
+                text: 'What is the company’s next step regarding its new digital platform?',
+                options: {
+                  A: 'To dump it before launch',
+                  B: 'To conduct due diligence and implement it in phases',
+                  C: 'To falsify user growth figures',
+                  D: 'To sell the trademark immediately'
+                },
+                answer: 'B',
+                explanation: 'Công ty đang hoàn tất "due diligence" và sẽ triển khai theo từng giai đoạn kiểm soát ("implement it in controlled phases").'
+              }
+            ],
+            script: `[Host]: Welcome back to Business and Markets. Today we're joined by Clara Tan, Chief Operating Officer at NovaRetail. Clara, last quarter, your company announced a major restructuring. What drove that decision?
+[Clara]: Honestly, it came down to two things: a sharp financial loss in the prior period and shifting consumer demand. Some of our older product lines were losing traction, so we decided to restructure our operations and focus more closely on core categories where we have a real advantage.
+[Host]: Shipping costs have also been a headache across retail. How did you handle that?
+[Clara]: To offset higher freight expenses, we bundled complementary items together, so average order values rose, and we negotiated tighter rates with our logistics carriers.
+[Host]: Has your customer base changed much?
+[Clara]: Our clientele is shifting toward repeat shoppers, who value convenience and extra care. We're expanding value-added services, like faster setup and dedicated support, rather than competing purely on rock-bottom prices.
+[Host]: Speaking of finances, many firms used heavy debt when borrowing was cheap. What's your view on leverage right now?
+[Clara]: Leverage can boost returns when growth is strong, but if sales decelerate, fixed debt payments become a heavy burden. You have to stress-test your cash flow carefully.
+[Host]: Finally, what's next for your new digital platform?
+[Clara]: We're completing due diligence on security and vendor contracts first, and then we'll implement it in controlled phases. No rushing, and no shortcuts.`
+          },
+          part2: {
+            title: 'Part 2: Listen to the recording and complete the summary below. Write ONE WORD ONLY for each answer.',
+            // Đoạn văn liền mạch 2 đoạn như đề gốc
+            paragraphs: [
+              'To {{1}} growth in a competitive market, modern businesses must regularly review their {{2}} metrics instead of relying on guesswork. When sales begin to {{3}}, management should {{4}} the root causes rather than making a sudden {{5}} that confuses staff and investors.',
+              'In financial management, leaders must ensure the firm does not {{6}} on its debt obligations or face a cash {{7}}. Accurate accounting is essential—executives must never {{8}} financial records or exploit legal {{9}} to hide weaknesses. Instead, transparent reporting builds long-term {{10}} with creditors, bondholders, and prospective investors.'
+            ],
+            blanks: [
+              { id: 'L2_1', blankNum: 1, navLabel: 'P2.1', answer: 'accelerate', hint: 'động từ: thúc đẩy tăng trưởng' },
+              { id: 'L2_2', blankNum: 2, navLabel: 'P2.2', answer: 'performance', hint: 'danh từ: chỉ số hiệu suất (performance metrics)' },
+              { id: 'L2_3', blankNum: 3, navLabel: 'P2.3', answer: 'decelerate', hint: 'động từ: giảm tốc, chững lại' },
+              { id: 'L2_4', blankNum: 4, navLabel: 'P2.4', answer: 'pinpoint', hint: 'động từ: xác định chính xác nguyên nhân' },
+              { id: 'L2_5', blankNum: 5, navLabel: 'P2.5', answer: 'backflip', hint: 'danh từ: sự đảo ngược chính sách đột ngột' },
+              { id: 'L2_6', blankNum: 6, navLabel: 'P2.6', answer: 'default', hint: 'động từ: vỡ nợ, không trả được nợ đúng hạn' },
+              { id: 'L2_7', blankNum: 7, navLabel: 'P2.7', answer: 'deficiency', hint: 'danh từ: sự thiếu hụt tiền mặt (cash deficiency)' },
+              { id: 'L2_8', blankNum: 8, navLabel: 'P2.8', answer: 'falsify', hint: 'động từ: làm giả sổ sách tài chính' },
+              { id: 'L2_9', blankNum: 9, navLabel: 'P2.9', answer: 'loopholes', hint: 'danh từ số nhiều: lỗ hổng pháp lý' },
+              { id: 'L2_10', blankNum: 10, navLabel: 'P2.10', answer: 'credibility', hint: 'danh từ: uy tín, sự tín nhiệm' }
+            ],
+            script: `To accelerate growth in a competitive market, modern businesses must regularly review their performance metrics instead of relying on guesswork. When sales begin to decelerate, management should pinpoint the root causes rather than making a sudden backflip that confuses staff and investors.
+In financial management, leaders must ensure the firm does not default on its debt obligations or face a cash deficiency. Accurate accounting is essential. Executives must never falsify financial records or exploit legal loopholes to hide weaknesses. Instead, transparent reporting builds long-term credibility with creditors, bondholders, and prospective investors.`
+          }
+        },
+        // SECTION 2: VOCABULARY (Mỗi câu 1 trang - 15 câu tương ứng câu 11-25)
+        vocabulary: [
+          {
+            id: 'V_11',
+            displayNum: '11',
+            navLabel: '11',
+            text: 'The startup relied on __________ during its first year, funding early operations from personal savings rather than outside investors.',
+            options: { A: 'bootstrapping', B: 'superannuation', C: 'backbencher', D: 'derivative' },
+            answer: 'A',
+            explanation: 'Bootstrapping: tự lực cánh sinh về vốn (dùng tiền tiết kiệm cá nhân/doanh thu nội tại thay vì gọi vốn ngoài).'
+          },
+          {
+            id: 'V_12',
+            displayNum: '12',
+            navLabel: '12',
+            text: 'Before signing the merger agreement, the legal and finance teams spent six weeks conducting thorough __________ on the target company.',
+            options: { A: 'backtrack', B: 'due diligence', C: 'square root', D: 'raw material' },
+            answer: 'B',
+            explanation: 'Due diligence: thẩm định chuyên sâu (về pháp lý, tài chính) trước khi sáp nhập/đầu tư.'
+          },
+          {
+            id: 'V_13',
+            displayNum: '13',
+            navLabel: '13',
+            text: 'All factories must __________ with strict safety regulations; otherwise, the authorities may suspend their operating licenses.',
+            options: { A: 'hover', B: 'comply', C: 'bundle', D: 'venture' },
+            answer: 'B',
+            explanation: 'Comply with: tuân thủ (quy định, luật lệ).'
+          },
+          {
+            id: 'V_14',
+            displayNum: '14',
+            navLabel: '14',
+            text: 'To attract budget-conscious travelers, the tour operator decided to __________ flight tickets, airport transfers, and city tours into one package.',
+            options: { A: 'falsify', B: 'bundle', C: 'default', D: 'incur' },
+            answer: 'B',
+            explanation: 'Bundle: gộp nhiều sản phẩm/dịch vụ thành một gói bán chung.'
+          },
+          {
+            id: 'V_15',
+            displayNum: '15',
+            navLabel: '15',
+            text: 'After rising steadily for months, commodity prices began to __________ around $85 a barrel.',
+            options: { A: 'hover', B: 'enact', C: 'remediate', D: 'capture' },
+            answer: 'A',
+            explanation: 'Hover around: dao động quanh mức giá nào đó.'
+          },
+          {
+            id: 'V_16',
+            displayNum: '16',
+            navLabel: '16',
+            text: 'Because raw material costs jumped unexpectedly, the manufacturer had to __________ higher shipping fees than originally budgeted.',
+            options: { A: 'align', B: 'incur', C: 'complement', D: 'forward' },
+            answer: 'B',
+            explanation: 'Incur (costs/fees): gánh chịu, phát sinh chi phí.'
+          },
+          {
+            id: 'V_17',
+            displayNum: '17',
+            navLabel: '17',
+            text: 'Parliament plans to __________ new data-protection legislation next month to curb misleading online advertising.',
+            options: { A: 'enact', B: 'replenish', C: 'fend off', D: 'flatten out' },
+            answer: 'A',
+            explanation: 'Enact legislation: ban hành đạo luật.'
+          },
+          {
+            id: 'V_18',
+            displayNum: '18',
+            navLabel: '18',
+            text: 'Our premium coffee machine is designed to __________ our existing subscription pods, creating a seamless customer experience.',
+            options: { A: 'complement', B: 'default', C: 'backdown', D: 'hover' },
+            answer: 'A',
+            explanation: 'Complement: bổ trợ, làm hoàn thiện thêm cho sản phẩm khác.'
+          },
+          {
+            id: 'V_19',
+            displayNum: '19',
+            navLabel: '19',
+            text: 'The company quickly launched a corrective program to __________ the quality-control defects identified during the audit.',
+            options: { A: 'remediate', B: 'decelerate', C: 'multiply', D: 'utilize' },
+            answer: 'A',
+            explanation: 'Remediate: khắc phục, sửa chữa sai sót/khiếm khuyết.'
+          },
+          {
+            id: 'V_20',
+            displayNum: '20',
+            navLabel: '20',
+            text: 'Although the product faced fierce rivals, its __________ design and strong __________ helped it stand out on retail shelves.',
+            options: { A: 'repetitive / liability', B: 'unique / trademark', C: 'blatant / backflip', D: 'misleading / threshold' },
+            answer: 'B',
+            explanation: 'Unique design (thiết kế độc đáo) và strong trademark (nhãn hiệu mạnh).'
+          },
+          {
+            id: 'V_21',
+            displayNum: '21',
+            navLabel: '21',
+            text: 'An __________ project team allowed engineers and marketers to adapt quickly to customer feedback in two-week sprints.',
+            options: { A: 'agile', B: 'identical', C: 'accredited', D: 'prospective' },
+            answer: 'A',
+            explanation: 'Agile: linh hoạt, thích ứng nhanh.'
+          },
+          {
+            id: 'V_22',
+            displayNum: '22',
+            navLabel: '22',
+            text: 'Investors grew nervous when inflation numbers turned out to be __________ and interest rates remained volatile.',
+            options: { A: 'standardized', B: 'misleading', C: 'accredited', D: 'repetitive' },
+            answer: 'B',
+            explanation: 'Misleading: gây hiểu lầm, sai lệch.'
+          },
+          {
+            id: 'V_23',
+            displayNum: '23',
+            navLabel: '23',
+            text: 'By expanding into an __________ regional market, the firm hopes to recoup its R&D investment within eighteen months.',
+            options: { A: 'untapped', B: 'identical', C: 'repetitive', D: 'accredited' },
+            answer: 'A',
+            explanation: 'Untapped market: thị trường chưa được khai thác.'
+          },
+          {
+            id: 'V_24',
+            displayNum: '24',
+            navLabel: '24',
+            text: 'Rather than engaging in a price war, the board chose to __________ the hostile take-over bid by strengthening shareholder alliances.',
+            options: { A: 'fend off', B: 'flatten out', C: 'replenish', D: 'backflip' },
+            answer: 'A',
+            explanation: 'Fend off: đẩy lùi, chống trả (một đợt thâu tóm thù địch).'
+          },
+          {
+            id: 'V_25',
+            displayNum: '25',
+            navLabel: '25',
+            text: 'Retail stores must __________ popular stock before the holiday rush so shelves do not run empty.',
+            options: { A: 'replenish', B: 'falsify', C: 'default', D: 'backtrack' },
+            answer: 'A',
+            explanation: 'Replenish stock: bổ sung thêm hàng tồn kho.'
+          }
+        ],
+        // SECTION 3: READING (Part 1 trên 1 trang, Part 2 trên 1 trang)
+        reading: {
+          part1: {
+            title: 'Passage 1: Read the text below and answer Questions 26–33.',
+            passageTitle: 'Adapting Strategy When Growth Slows',
+            paragraphs: [
+              'For years, GreenPulse, a mid-sized maker of smart household appliances, enjoyed rapid expansion. By selling standardized models through large retail chains, the company kept unit costs low and achieved strong economies of scale. Recently, however, demand for basic appliances has begun to flatten out as households delay upgrades and rivals introduce lower-priced substitutes.',
+              'To protect profitability, GreenPulse’s leadership team is shifting from pure volume growth to smarter resource allocation. Rather than cutting corners on safety or quality, the firm is investing in customization for higher-tier customers while maintaining a core line of uniform products for everyday buyers. It is also using cross-promotion with an accredited energy-efficiency partner to give buyers rebates when they purchase a smart thermostat alongside an appliance.',
+              'At the same time, finance leaders are watching cash flow closely. While moderate leverage helped fund earlier expansion, servicing debt becomes heavier when revenue growth slows. Management has therefore set a strict spending threshold for new capital projects and required every department to track clear performance metrics—such as customer conversion rates, inventory turnover, and on-time delivery—before approving additional budget.',
+              'Industry analysts note that companies rarely fail from a single bad week; they struggle when they ignore early warning signs or make a sudden backflip without explaining the rationale. By aligning operations with real customer needs and maintaining transparent communication with lenders and investors, GreenPulse aims to turn a slower market into a foundation for long-term sustainability.'
+            ],
+            mcqQuestions: [
+              {
+                id: 'R1_26',
+                displayNum: '26',
+                navLabel: '26',
+                text: 'Why has demand for GreenPulse’s basic appliances started to flatten out?',
+                options: {
+                  A: 'Households are delaying upgrades and competitors offer cheaper substitutes.',
+                  B: 'GreenPulse stopped selling through retail chains.',
+                  C: 'The government banned smart household appliances.',
+                  D: 'Production costs doubled overnight.'
+                },
+                answer: 'A',
+                explanation: 'Đoạn 1: "...as households delay upgrades and rivals introduce lower-priced substitutes."'
+              },
+              {
+                id: 'R1_27',
+                displayNum: '27',
+                navLabel: '27',
+                text: 'How is GreenPulse combining product variety and efficiency?',
+                options: {
+                  A: 'By eliminating all uniform products and selling only custom units',
+                  B: 'By offering customization for higher-tier buyers while keeping a core line of uniform products',
+                  C: 'By outsourcing all manufacturing to overseas competitors',
+                  D: 'By stopping all marketing activities'
+                },
+                answer: 'B',
+                explanation: 'Đoạn 2: "...investing in customization for higher-tier customers while maintaining a core line of uniform products for everyday buyers."'
+              },
+              {
+                id: 'R1_28',
+                displayNum: '28',
+                navLabel: '28',
+                text: 'What is GreenPulse doing with an accredited energy-efficiency partner?',
+                options: {
+                  A: 'Selling its patents to the partner',
+                  B: 'Running cross-promotion that offers rebates when buying a smart thermostat with an appliance',
+                  C: 'Merging into a single legal entity',
+                  D: 'Replacing all customer service staff'
+                },
+                answer: 'B',
+                explanation: 'Đoạn 2: "...using cross-promotion with an accredited energy-efficiency partner to give buyers rebates when they purchase a smart thermostat alongside an appliance."'
+              },
+              {
+                id: 'R1_29',
+                displayNum: '29',
+                navLabel: '29',
+                text: 'According to the passage, what do finance leaders require before approving extra budget?',
+                options: {
+                  A: 'A guaranteed 50% price increase',
+                  B: 'A complete halt to debt repayments',
+                  C: 'Tracking clear performance metrics and staying within a spending threshold',
+                  D: 'Hiring external lobbyists'
+                },
+                answer: 'C',
+                explanation: 'Đoạn 3: "...set a strict spending threshold... and required every department to track clear performance metrics... before approving additional budget."'
+              }
+            ],
+            tfngQuestions: [
+              {
+                id: 'R1_30',
+                displayNum: '30',
+                navLabel: '30',
+                text: 'GreenPulse previously lowered safety standards to keep unit costs down.',
+                answer: 'FALSE',
+                explanation: 'Đoạn 2 nêu rõ: "Rather than cutting corners on safety or quality..." (Công ty không cắt giảm tiêu chuẩn an toàn hay chất lượng).'
+              },
+              {
+                id: 'R1_31',
+                displayNum: '31',
+                navLabel: '31',
+                text: 'GreenPulse set a spending threshold for new capital projects.',
+                answer: 'TRUE',
+                explanation: 'Đoạn 3: "Management has therefore set a strict spending threshold for new capital projects..."'
+              },
+              {
+                id: 'R1_32',
+                displayNum: '32',
+                navLabel: '32',
+                text: 'GreenPulse plans to list its shares on the New York Stock Exchange next year.',
+                answer: 'NOT GIVEN',
+                explanation: 'Bài đọc hoàn toàn không đề cập đến việc niêm yết cổ phiếu trên sàn NYSE.'
+              },
+              {
+                id: 'R1_33',
+                displayNum: '33',
+                navLabel: '33',
+                text: 'Analysts suggest that sudden policy reversals without clear explanation can hurt credibility.',
+                answer: 'TRUE',
+                explanation: 'Đoạn 4: "...they struggle when they ignore early warning signs or make a sudden backflip without explaining the rationale."'
+              }
+            ]
+          },
+          part2: {
+            title: 'Passage 2 (Gap-Fill / Cloze): Complete the passage using the words from the box below.',
+            wordBank: [
+              'accelerate', 'credibility', 'exposure', 'implement', 'misleading',
+              'offset', 'oversee', 'pinpoint', 'prospective', 'utilize'
+            ],
+            paragraphs: [
+              'When a company faces rising operating costs, reacting slowly can erode margins. First, managers need data analytics to {{34}} exactly where inefficiencies occur—whether in slow order fulfillment, excess waste, or underused equipment. Once the bottleneck is clear, leaders can {{35}} practical workflow changes and {{36}} automation tools more effectively, while senior supervisors {{37}} daily quality checks to prevent costly errors.',
+              'Improving speed and efficiency can {{38}} higher supplier charges without forcing immediate price hikes that drive away {{39}} customers. In addition, launching targeted digital campaigns increases brand {{40}} in new segments. Over time, consistent execution strengthens a firm’s {{41}} in the market, making it easier to attract partners and long-term capital.'
+            ],
+            blanks: [
+              { id: 'R2_34', displayNum: '34', navLabel: '34', answer: 'pinpoint', explanation: 'pinpoint: xác định chính xác điểm kém hiệu quả.' },
+              { id: 'R2_35', displayNum: '35', navLabel: '35', answer: 'implement', explanation: 'implement: triển khai các thay đổi quy trình.' },
+              { id: 'R2_36', displayNum: '36', navLabel: '36', answer: 'utilize', explanation: 'utilize: tận dụng, sử dụng công cụ tự động hóa.' },
+              { id: 'R2_37', displayNum: '37', navLabel: '37', answer: 'oversee', explanation: 'oversee: giám sát kiểm tra chất lượng hằng ngày.' },
+              { id: 'R2_38', displayNum: '38', navLabel: '38', answer: 'offset', explanation: 'offset: bù đắp chi phí nhà cung cấp tăng cao.' },
+              { id: 'R2_39', displayNum: '39', navLabel: '39', answer: 'prospective', explanation: 'prospective customers: khách hàng tiềm năng.' },
+              { id: 'R2_40', displayNum: '40', navLabel: '40', answer: 'exposure', explanation: 'brand exposure: độ nhận diện/tiếp xúc thương hiệu.' },
+              { id: 'R2_41', displayNum: '41', navLabel: '41', answer: 'credibility', explanation: 'credibility: uy tín trên thị trường.' }
+            ]
+          }
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG (STATE)
+    // =========================================================================
+    const STORAGE_KEY_EXAMS = 'ueh_cob2_custom_exams_v1';
+    const STORAGE_KEY_HISTORY = 'ueh_cob2_attempt_history_v1';
+    const STORAGE_KEY_INPROGRESS = 'ueh_cob2_inprogress_v1';
+
+    let state = {
+      view: 'home', // 'home' | 'course' | 'setup' | 'exam' | 'summary' | 'review' | 'custom' | 'history'
+      exams: [],
+      selectedExamId: 'cob2_de_1',
+      // Cấu hình phòng thi
+      setupConfig: {
+        title: '',
+        mode: 'timed', // 'timed' | 'practice'
+        durationMinutes: 60,
+        scale: 10,
+        shuffleQuestions: false,
+        shuffleOptions: false
+      },
+      // Phiên làm bài hiện tại (có lưu bản snapshot đề đã xáo trộn nếu bật tùy chọn)
+      session: null,
+      // Cấu hình tốc độ phát cho 2 file audio cố định của bạn
+      audioSettings: {
+        playbackRate: 1.0
+      },
+      // Lịch sử làm bài
+      history: [],
+      reviewData: null,
+      reviewFilter: 'all',
+      timerInterval: null
+    };
+
+    // =========================================================================
+    // 3. KHỞI TẠO & ĐIỀU HƯỚNG
+    // =========================================================================
+    function initApp() {
+      try {
+        const savedCustom = JSON.parse(localStorage.getItem(STORAGE_KEY_EXAMS) || '[]');
+        state.exams = [...DEFAULT_EXAMS, ...savedCustom];
+        state.history = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        const savedSession = JSON.parse(localStorage.getItem(STORAGE_KEY_INPROGRESS) || 'null');
+        if (savedSession && savedSession.examId) {
+          state.session = savedSession;
+        }
+      } catch (e) {
+        state.exams = [...DEFAULT_EXAMS];
+        state.history = [];
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+      render();
+    }
+
+    function navigateTo(viewName) {
+      stopAllBuiltinAudio();
+      state.view = viewName;
+      updateNavActive();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavActive() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.remove('bg-uehOrange', 'text-white', 'font-semibold');
+        btn.classList.add('hover:bg-uehTealDark');
+      });
+      const map = {
+        home: 'nav-home',
+        course: 'nav-course',
+        setup: 'nav-course',
+        exam: 'nav-course',
+        summary: 'nav-course',
+        review: 'nav-course',
+        custom: 'nav-custom',
+        history: 'nav-history'
+      };
+      const activeId = map[state.view] || 'nav-home';
+      const el = document.getElementById(activeId);
+      if (el) {
+        el.classList.add('bg-uehOrange', 'text-white', 'font-semibold');
+        el.classList.remove('hover:bg-uehTealDark');
+      }
+    }
+
+    // =========================================================================
+    // 4. BỘ PHÁT AUDIO CỐ ĐỊNH CHO PART 1 & PART 2
+    // =========================================================================
+    const BUILTIN_AUDIO_SEGMENTS = {
+      part1: [
+        { role: 'host', text: "Welcome back to Business and Markets. Today we're joined by Clara Tan, Chief Operating Officer at NovaRetail. Clara, last quarter, your company announced a major restructuring. What drove that decision?", duration: 12 },
+        { role: 'clara', text: "Honestly, it came down to two things: a sharp financial loss in the prior period and shifting consumer demand. Some of our older product lines were losing traction, so we decided to restructure our operations and focus more closely on core categories where we have a real advantage.", duration: 18 },
+        { role: 'host', text: "Shipping costs have also been a headache across retail. How did you handle that?", duration: 6 },
+        { role: 'clara', text: "To offset higher freight expenses, we bundled complementary items together, so average order values rose, and we negotiated tighter rates with our logistics carriers.", duration: 11 },
+        { role: 'host', text: "Has your customer base changed much?", duration: 4 },
+        { role: 'clara', text: "Our clientele is shifting toward repeat shoppers, who value convenience and extra care. We're expanding value-added services, like faster setup and dedicated support, rather than competing purely on rock-bottom prices.", duration: 14 },
+        { role: 'host', text: "Speaking of finances, many firms used heavy debt when borrowing was cheap. What's your view on leverage right now?", duration: 8 },
+        { role: 'clara', text: "Leverage can boost returns when growth is strong, but if sales decelerate, fixed debt payments become a heavy burden. You have to stress-test your cash flow carefully.", duration: 12 },
+        { role: 'host', text: "Finally, what's next for your new digital platform?", duration: 4 },
+        { role: 'clara', text: "We're completing due diligence on security and vendor contracts first, and then we'll implement it in controlled phases. No rushing, and no shortcuts.", duration: 10 }
+      ],
+      part2: [
+        { role: 'narrator', text: "To accelerate growth in a competitive market, modern businesses must regularly review their performance metrics instead of relying on guesswork. When sales begin to decelerate, management should pinpoint the root causes rather than making a sudden backflip that confuses staff and investors.", duration: 19 },
+        { role: 'narrator', text: "In financial management, leaders must ensure the firm does not default on its debt obligations or face a cash deficiency. Accurate accounting is essential. Executives must never falsify financial records or exploit legal loopholes to hide weaknesses. Instead, transparent reporting builds long-term credibility with creditors, bondholders, and prospective investors.", duration: 23 }
+      ]
+    };
+
+    const synthPlayerState = {
+      part1: { isPlaying: false, isPaused: false, segmentIndex: 0, elapsedSec: 0, totalSec: 99, tickTimer: null },
+      part2: { isPlaying: false, isPaused: false, segmentIndex: 0, elapsedSec: 0, totalSec: 42, tickTimer: null }
+    };
+
+    function getVoicesByRole(role) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (!voices.length) return null;
+      if (role === 'clara') {
+        return voices.find(v => /female|samantha|victoria|zira|karen|google us english/i.test(v.name)) || voices[0];
+      }
+      return voices.find(v => /male|daniel|david|alex|matthew|google uk english male/i.test(v.name)) || voices[voices.length - 1];
+    }
+
+    function stopAllBuiltinAudio() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      ['part1', 'part2'].forEach(pk => {
+        const st = synthPlayerState[pk];
+        st.isPlaying = false;
+        st.isPaused = false;
+        if (st.tickTimer) {
+          clearInterval(st.tickTimer);
+          st.tickTimer = null;
+        }
+        updateBuiltinPlayerUI(pk);
+      });
+    }
+
+    function toggleBuiltinAudio(partKey) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Trình duyệt của bạn không hỗ trợ phát âm thanh.');
+        return;
+      }
+      const otherKey = partKey === 'part1' ? 'part2' : 'part1';
+      if (synthPlayerState[otherKey].isPlaying) {
+        stopAllBuiltinAudio();
+      }
+
+      const st = synthPlayerState[partKey];
+      if (!st.isPlaying) {
+        st.isPlaying = true;
+        st.isPaused = false;
+        if (st.elapsedSec >= st.totalSec - 1) {
+          st.segmentIndex = 0;
+          st.elapsedSec = 0;
+        }
+        playBuiltinSegment(partKey, st.segmentIndex);
+      } else if (!st.isPaused) {
+        st.isPaused = true;
+        window.speechSynthesis.pause();
+        updateBuiltinPlayerUI(partKey);
+      } else {
+        st.isPaused = false;
+        window.speechSynthesis.resume();
+        updateBuiltinPlayerUI(partKey);
+      }
+    }
+
+    function playBuiltinSegment(partKey, idx) {
+      const segments = BUILTIN_AUDIO_SEGMENTS[partKey];
+      const st = synthPlayerState[partKey];
+      if (idx >= segments.length) {
+        st.isPlaying = false;
+        st.isPaused = false;
+        st.segmentIndex = 0;
+        st.elapsedSec = st.totalSec;
+        if (st.tickTimer) clearInterval(st.tickTimer);
+        updateBuiltinPlayerUI(partKey);
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      st.segmentIndex = idx;
+      const seg = segments[idx];
+      const utter = new SpeechSynthesisUtterance(seg.text);
+      utter.lang = 'en-US';
+      const voice = getVoicesByRole(seg.role);
+      if (voice) utter.voice = voice;
+      utter.rate = state.audioSettings.playbackRate || 1.0;
+      utter.pitch = seg.role === 'clara' ? 1.12 : (seg.role === 'host' ? 0.96 : 1.0);
+
+      if (st.tickTimer) clearInterval(st.tickTimer);
+      st.tickTimer = setInterval(() => {
+        if (st.isPlaying && !st.isPaused) {
+          st.elapsedSec = Math.min(st.totalSec, st.elapsedSec + 0.25 * (state.audioSettings.playbackRate || 1.0));
+          updateBuiltinPlayerUI(partKey);
+        }
+      }, 250);
+
+      utter.onend = () => {
+        if (st.isPlaying && !st.isPaused) {
+          playBuiltinSegment(partKey, idx + 1);
+        }
+      };
+
+      window.speechSynthesis.speak(utter);
+      updateBuiltinPlayerUI(partKey);
+    }
+
+    function skipBuiltinAudio(partKey, deltaSec) {
+      const st = synthPlayerState[partKey];
+      const segments = BUILTIN_AUDIO_SEGMENTS[partKey];
+      st.elapsedSec = Math.max(0, Math.min(st.totalSec, st.elapsedSec + deltaSec));
+      let acc = 0;
+      let targetIdx = 0;
+      for (let i = 0; i < segments.length; i++) {
+        if (st.elapsedSec >= acc) targetIdx = i;
+        acc += segments[i].duration;
+      }
+      st.segmentIndex = targetIdx;
+      updateBuiltinPlayerUI(partKey);
+      if (st.isPlaying && !st.isPaused) {
+        playBuiltinSegment(partKey, targetIdx);
+      }
+    }
+
+    function seekBuiltinAudioByRange(partKey, percentVal) {
+      const st = synthPlayerState[partKey];
+      const segments = BUILTIN_AUDIO_SEGMENTS[partKey];
+      st.elapsedSec = Math.round((Number(percentVal) / 100) * st.totalSec);
+      let acc = 0;
+      let targetIdx = 0;
+      for (let i = 0; i < segments.length; i++) {
+        if (st.elapsedSec >= acc) targetIdx = i;
+        acc += segments[i].duration;
+      }
+      st.segmentIndex = targetIdx;
+      updateBuiltinPlayerUI(partKey);
+      if (st.isPlaying && !st.isPaused) {
+        playBuiltinSegment(partKey, targetIdx);
+      }
+    }
+
+    function updateBuiltinPlayerUI(partKey) {
+      const st = synthPlayerState[partKey];
+      const btn = document.getElementById(`builtin-play-btn-${partKey}`);
+      const timeLabel = document.getElementById(`builtin-time-${partKey}`);
+      const slider = document.getElementById(`builtin-slider-${partKey}`);
+      if (btn) {
+        btn.innerHTML = (st.isPlaying && !st.isPaused) ? '⏸ Tạm dừng' : '▶ Nghe Audio';
+      }
+      if (timeLabel) {
+        timeLabel.textContent = `${formatTime(st.elapsedSec)} / ${formatTime(st.totalSec)}`;
+      }
+      if (slider) {
+        slider.value = Math.min(100, Math.round((st.elapsedSec / st.totalSec) * 100));
+      }
+    }
+
+    // =========================================================================
+    // 5. ĐIỀU KHIỂN TỐC ĐỘ PHÁT CHO 2 FILE AUDIO CỐ ĐỊNH
+    // =========================================================================
+    function setAudioSpeed(rate) {
+      state.audioSettings.playbackRate = rate;
+      ['part1', 'part2'].forEach(pk => {
+        if (synthPlayerState[pk].isPlaying && !synthPlayerState[pk].isPaused) {
+          playBuiltinSegment(pk, synthPlayerState[pk].segmentIndex);
+        }
+      });
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const r = parseFloat(btn.dataset.rate);
+        if (r === rate) {
+          btn.classList.add('bg-uehTeal', 'text-white', 'border-uehTeal');
+          btn.classList.remove('bg-white', 'text-gray-700');
+        } else {
+          btn.classList.remove('bg-uehTeal', 'text-white', 'border-uehTeal');
+          btn.classList.add('bg-white', 'text-gray-700');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. LOGIC XÁO TRỘN CÂU HỎI & XÁO TRỘN PHƯƠNG ÁN TRẢ LỜI
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function shuffleMcqOptions(q) {
+      const keys = ['A', 'B', 'C', 'D'];
+      const shuffledVals = shuffleArray(keys.map(k => q.options[k]));
+      const correctText = q.options[q.answer];
+      const newOptions = {};
+      let newAnswer = 'A';
+      keys.forEach((k, idx) => {
+        newOptions[k] = shuffledVals[idx];
+        if (shuffledVals[idx] === correctText) {
+          newAnswer = k;
+        }
+      });
+      return { ...q, options: newOptions, answer: newAnswer };
+    }
+
+    function prepareExamForSession(baseExam, config) {
+      const cloned = JSON.parse(JSON.stringify(baseExam));
+
+      if (config.shuffleOptions) {
+        cloned.listening.part1.questions = cloned.listening.part1.questions.map(shuffleMcqOptions);
+        cloned.vocabulary = cloned.vocabulary.map(shuffleMcqOptions);
+        cloned.reading.part1.mcqQuestions = cloned.reading.part1.mcqQuestions.map(shuffleMcqOptions);
+      }
+
+      if (config.shuffleQuestions) {
+        cloned.listening.part1.questions = shuffleArray(cloned.listening.part1.questions);
+        cloned.vocabulary = shuffleArray(cloned.vocabulary);
+        cloned.reading.part1.mcqQuestions = shuffleArray(cloned.reading.part1.mcqQuestions);
+        cloned.reading.part1.tfngQuestions = shuffleArray(cloned.reading.part1.tfngQuestions);
+      }
+
+      return cloned;
+    }
+
+    function getActiveExamData() {
+      if (state.session && state.session.examSnapshot) {
+        return state.session.examSnapshot;
+      }
+      return state.exams.find(e => e.id === state.selectedExamId) || state.exams[0];
+    }
+
+    // =========================================================================
+    // 7. CẤU TRÚC PHÂN TRANG & CHẤM ĐIỂM CHUẨN COB2 (18 TRANG)
+    // =========================================================================
+    function buildPagesStructure(exam) {
+      const pages = [];
+      pages.push({
+        type: 'listening_all',
+        title: 'Section 1: Listening (Part 1 & Part 2)',
+        subtitle: 'Trang 1 / 18 • Cả 2 Part hiển thị trên cùng một trang'
+      });
+
+      exam.vocabulary.forEach((vq, idx) => {
+        pages.push({
+          type: 'vocab_single',
+          title: 'Section 2: Vocabulary',
+          subtitle: `Trang ${idx + 2} / 18 • Hiển thị 1 câu hỏi mỗi trang`,
+          question: vq
+        });
+      });
+
+      pages.push({
+        type: 'reading_part1',
+        title: 'Section 3: Reading — Passage 1',
+        subtitle: 'Trang 17 / 18 • Trọn vẹn bài đọc & Câu 26–33'
+      });
+
+      pages.push({
+        type: 'reading_part2',
+        title: 'Section 3: Reading — Passage 2 (Gap-Fill)',
+        subtitle: 'Trang 18 / 18 • Trọn vẹn bài đục lỗ & Câu 34–41'
+      });
+
+      return pages;
+    }
+
+    function getAllGradedItems(exam) {
+      const items = [];
+      exam.listening.part1.questions.forEach((q, idx) => {
+        items.push({
+          id: q.id,
+          navLabel: `${idx + 1}`,
+          displayTitle: `Câu hỏi ${idx + 1}`,
+          section: 'Listening Part 1',
+          pageIndex: 0,
+          questionText: q.text,
+          options: q.options,
+          answer: q.answer,
+          explanation: q.explanation,
+          type: 'mcq'
+        });
+      });
+
+      exam.listening.part2.blanks.forEach(b => {
+        items.push({
+          id: b.id,
+          navLabel: b.navLabel,
+          displayTitle: `Listening Part 2 - Chỗ trống (${b.blankNum})`,
+          section: 'Listening Part 2',
+          pageIndex: 0,
+          questionText: `Điền một từ duy nhất (ONE WORD ONLY) vào chỗ trống (${b.blankNum}) trong đoạn tóm tắt Listening Part 2.`,
+          answer: b.answer,
+          explanation: `Đáp án đúng: "${b.answer}" (${b.hint}).`,
+          type: 'text'
+        });
+      });
+
+      exam.vocabulary.forEach((vq, idx) => {
+        const displayNum = idx + 11;
+        items.push({
+          id: vq.id,
+          navLabel: `${displayNum}`,
+          displayTitle: `Câu hỏi ${displayNum}`,
+          section: 'Vocabulary',
+          pageIndex: idx + 1,
+          questionText: vq.text,
+          options: vq.options,
+          answer: vq.answer,
+          explanation: vq.explanation,
+          type: 'mcq'
+        });
+      });
+
+      exam.reading.part1.mcqQuestions.forEach((q, idx) => {
+        const displayNum = idx + 26;
+        items.push({
+          id: q.id,
+          navLabel: `${displayNum}`,
+          displayTitle: `Câu hỏi ${displayNum}`,
+          section: 'Reading Part 1',
+          pageIndex: exam.vocabulary.length + 1,
+          questionText: q.text,
+          options: q.options,
+          answer: q.answer,
+          explanation: q.explanation,
+          type: 'mcq'
+        });
+      });
+
+      exam.reading.part1.tfngQuestions.forEach((q, idx) => {
+        const displayNum = idx + 30;
+        items.push({
+          id: q.id,
+          navLabel: `${displayNum}`,
+          displayTitle: `Câu hỏi ${displayNum}`,
+          section: 'Reading Part 1',
+          pageIndex: exam.vocabulary.length + 1,
+          questionText: q.text,
+          answer: q.answer,
+          explanation: q.explanation,
+          type: 'tfng'
+        });
+      });
+
+      exam.reading.part2.blanks.forEach(b => {
+        items.push({
+          id: b.id,
+          navLabel: b.navLabel,
+          displayTitle: `Câu hỏi ${b.displayNum}`,
+          section: 'Reading Part 2',
+          pageIndex: exam.vocabulary.length + 2,
+          questionText: `Chọn từ thích hợp từ Word Bank để điền vào chỗ trống (${b.displayNum}) trong Passage 2.`,
+          answer: b.answer,
+          explanation: b.explanation,
+          type: 'select'
+        });
+      });
+
+      return items;
+    }
+
+    // =========================================================================
+    // 8. ĐIỀU KHIỂN PHÒNG THI, BỘ ĐẾM THỜI GIAN & NỘP BÀI
+    // =========================================================================
+    function openSetupForExam(examId) {
+      const exam = state.exams.find(e => e.id === examId) || state.exams[0];
+      state.selectedExamId = exam.id;
+      state.setupConfig = {
+        title: exam.title,
+        mode: 'timed',
+        durationMinutes: exam.durationMinutes || 60,
+        scale: 10,
+        shuffleQuestions: false,
+        shuffleOptions: false
+      };
+      navigateTo('setup');
+    }
+
+    function confirmStartExam() {
+      const exam = state.exams.find(e => e.id === state.selectedExamId) || state.exams[0];
+      const totalItems = getAllGradedItems(exam).length;
+      const msg = state.setupConfig.mode === 'timed'
+        ? `Bạn có ${state.setupConfig.durationMinutes} phút để hoàn thành ${totalItems} mục câu hỏi (18 trang). Đồng hồ sẽ bắt đầu ngay khi xác nhận.`
+        : `Bạn đã chọn chế độ Ôn tập không giới hạn thời gian cho ${totalItems} mục câu hỏi.`;
+
+      showModal('Bắt đầu làm bài?', msg, () => startNewSession(), 'Xác nhận');
+    }
+
+    function startNewSession() {
+      const baseExam = state.exams.find(e => e.id === state.selectedExamId) || state.exams[0];
+      const examSnapshot = prepareExamForSession(baseExam, state.setupConfig);
+      const nowStr = formatDateTime(new Date());
+
+      state.session = {
+        examId: baseExam.id,
+        examSnapshot,
+        title: state.setupConfig.title || baseExam.title,
+        mode: state.setupConfig.mode,
+        durationMinutes: state.setupConfig.durationMinutes,
+        scale: state.setupConfig.scale,
+        remainingSeconds: state.setupConfig.durationMinutes * 60,
+        elapsedSeconds: 0,
+        startedAt: nowStr,
+        currentPageIndex: 0,
+        answers: {},
+        flags: {},
+        revealedHints: {}
+      };
+      saveInProgressSession();
+      startTimer();
+      navigateTo('exam');
+    }
+
+    function resumeInProgressSession() {
+      if (!state.session) return;
+      startTimer();
+      navigateTo('exam');
+    }
+
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (!state.session) return;
+        state.session.elapsedSeconds = (state.session.elapsedSeconds || 0) + 1;
+
+        if (state.session.mode === 'timed') {
+          state.session.remainingSeconds = Math.max(0, state.session.remainingSeconds - 1);
+          const timerEl = document.getElementById('exam-timer-display');
+          if (timerEl) {
+            timerEl.textContent = formatTime(state.session.remainingSeconds);
+            if (state.session.remainingSeconds <= 300) {
+              timerEl.classList.add('text-red-600', 'animate-pulse');
+            }
+          }
+          if (state.session.remainingSeconds <= 0) {
+            clearInterval(state.timerInterval);
+            showToast('Hết thời gian làm bài! Hệ thống tự động nộp bài.');
+            submitExamFinal();
+          }
+        }
+        if (state.session.elapsedSeconds % 5 === 0) {
+          saveInProgressSession();
+        }
+      }, 1000);
+    }
+
+    function saveInProgressSession() {
+      if (state.session) {
+        try {
+          localStorage.setItem(STORAGE_KEY_INPROGRESS, JSON.stringify(state.session));
+        } catch (e) {}
+      }
+    }
+
+    function setAnswer(itemId, value) {
+      if (!state.session) return;
+      state.session.answers[itemId] = value;
+      saveInProgressSession();
+
+      const navBox = document.getElementById(`qnav-${itemId}`);
+      if (navBox) {
+        if (value !== undefined && String(value).trim() !== '') {
+          navBox.classList.add('answered');
+        } else {
+          navBox.classList.remove('answered');
+        }
+      }
+      const statusBadge = document.getElementById(`qstatus-${itemId}`);
+      if (statusBadge) {
+        statusBadge.textContent = (value !== undefined && String(value).trim() !== '') ? 'Đã trả lời' : 'Chưa trả lời';
+      }
+
+      const exam = getActiveExamData();
+      const allItems = getAllGradedItems(exam);
+      const answeredCount = allItems.filter(it => {
+        const v = state.session.answers[it.id];
+        return v !== undefined && String(v).trim() !== '';
+      }).length;
+      const countText = document.getElementById('answered-count-text');
+      const progressBar = document.getElementById('answered-progress-bar');
+      if (countText) countText.textContent = `${answeredCount} / ${allItems.length}`;
+      if (progressBar) progressBar.style.width = `${Math.round((answeredCount / allItems.length) * 100)}%`;
+    }
+
+    function toggleFlag(itemId) {
+      if (!state.session) return;
+      state.session.flags[itemId] = !state.session.flags[itemId];
+      saveInProgressSession();
+      render();
+    }
+
+    function toggleHintInPractice(key) {
+      if (!state.session) return;
+      state.session.revealedHints[key] = !state.session.revealedHints[key];
+      render();
+    }
+
+    function goToExamPage(pageIdx, scrollToDomId = null) {
+      if (!state.session) return;
+      const exam = getActiveExamData();
+      const pages = buildPagesStructure(exam);
+      const safeIdx = Math.max(0, Math.min(pages.length - 1, pageIdx));
+      if (safeIdx !== 0) {
+        stopAllBuiltinAudio();
+      }
+      state.session.currentPageIndex = safeIdx;
+      state.view = 'exam';
+      saveInProgressSession();
+      render();
+
+      if (scrollToDomId) {
+        setTimeout(() => {
+          const target = document.getElementById(scrollToDomId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('ring-2', 'ring-uehOrange');
+            setTimeout(() => target.classList.remove('ring-2', 'ring-uehOrange'), 1600);
+          }
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function openSummaryScreen() {
+      stopAllBuiltinAudio();
+      state.view = 'summary';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function submitExamFinal() {
+      if (!state.session) return;
+      stopAllBuiltinAudio();
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      const exam = getActiveExamData();
+      const allItems = getAllGradedItems(exam);
+      let correctCount = 0;
+
+      const itemResults = allItems.map(it => {
+        const rawUser = state.session.answers[it.id] || '';
+        const cleanUser = String(rawUser).trim().toLowerCase();
+        const cleanAns = String(it.answer).trim().toLowerCase();
+        const isCorrect = cleanUser !== '' && cleanUser === cleanAns;
+        const isFlagged = !!state.session.flags[it.id];
+        if (isCorrect) correctCount++;
+        return {
+          ...it,
+          userAnswer: rawUser,
+          isCorrect,
+          isFlagged
+        };
+      });
+
+      const totalCount = allItems.length;
+      const scale = state.session.scale || 10;
+      const score = ((correctCount / totalCount) * scale).toFixed(2).replace('.', ',');
+      const percentage = Math.round((correctCount / totalCount) * 100);
+      const finishedAt = formatDateTime(new Date());
+
+      const attemptRecord = {
+        id: 'att_' + Date.now(),
+        examId: exam.id,
+        title: state.session.title,
+        startedAt: state.session.startedAt,
+        finishedAt,
+        elapsedFormatted: formatTime(state.session.elapsedSeconds || 0),
+        correctCount,
+        totalCount,
+        score,
+        scale,
+        percentage,
+        itemResults
+      };
+
+      state.history.unshift(attemptRecord);
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history));
+        localStorage.removeItem(STORAGE_KEY_INPROGRESS);
+      } catch (e) {}
+
+      state.reviewData = attemptRecord;
+      state.reviewFilter = 'all';
+      state.session = null;
+      navigateTo('review');
+    }
+
+    // =========================================================================
+    // 9. TIỆN ÍCH MODAL, TOAST & ĐỊNH DẠNG THỜI GIAN
+    // =========================================================================
+    let modalConfirmCallback = null;
+
+    function showModal(title, message, onConfirm, confirmText = 'Xác nhận') {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      confirmBtn.textContent = confirmText;
+
+      if (onConfirm) {
+        cancelBtn.classList.remove('hidden');
+        modalConfirmCallback = onConfirm;
+        confirmBtn.onclick = () => {
+          closeModal();
+          onConfirm();
+        };
+      } else {
+        cancelBtn.classList.add('hidden');
+        confirmBtn.onclick = () => closeModal();
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(d) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${hh}:${mm} ${dd}/${mo}/${yy}`;
+    }
+
+    // =========================================================================
+    // 10. CÁC MÀN HÌNH GIAO DIỆN (VIEWS)
+    // =========================================================================
+
+    // --- MÀN HÌNH 1: TRANG CHỦ / DANH SÁCH ĐỀ COB2 ---
+    function renderHomeOrCourse(isCourseTab = false) {
+      const inProgressBanner = state.session ? `
+        <div class="bg-[#f8f9fa] border border-gray-300 rounded px-4 py-3 mb-4 text-xs text-gray-700 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            Bạn có bài thi chưa nộp: <strong>${state.session.title}</strong>.
+            <button onclick="resumeInProgressSession()" class="text-uehOrange font-semibold hover:underline ml-1">
+              Tiếp tục làm bài
+            </button>
+          </div>
+          <span class="text-gray-400">Trang ${state.session.currentPageIndex + 1}/18</span>
+        </div>
+      ` : '';
+
+      const examRowsHtml = state.exams.map((ex, idx) => `
+        <div class="border-b border-gray-200 py-3.5 px-2 flex flex-wrap items-center justify-between gap-3 hover:bg-gray-50/70 transition-colors">
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5 text-uehTeal">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div>
+              <div onclick="openSetupForExam('${ex.id}')" class="text-[14px] font-medium text-uehOrange hover:underline cursor-pointer">
+                ${ex.title}
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">${ex.description}</div>
+            </div>
+          </div>
+          <button onclick="openSetupForExam('${ex.id}')"
+            class="px-3.5 py-1.5 text-xs font-medium rounded border transition-colors ${idx === state.exams.length - 1 && state.exams.length > 1 ? 'bg-uehTeal text-white border-uehTeal hover:bg-uehTealDark' : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'}">
+            Vào đề thi
+          </button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- CỘT CHÍNH BÊN TRÁI -->
+          <div class="lg:col-span-9 bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+            <div class="text-xs text-gray-500 mb-2">
+              Trang chủ <span class="mx-1">›</span> ${isCourseTab ? 'Học phần COB2' : 'Bảng điều khiển'}
+            </div>
+
+            <h1 class="text-2xl sm:text-[26px] font-bold text-gray-800 tracking-tight uppercase">
+              ${isCourseTab ? 'HỌC PHẦN TIẾNG ANH KINH DOANH - COB2' : 'HỆ THỐNG LUYỆN THI TRỰC TUYẾN'}
+            </h1>
+            <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-4"></div>
+
+            ${inProgressBanner}
+
+            <p class="text-[13px] text-gray-700 mb-5">
+              Luyện thi kết thúc học phần <strong>COB2 (Business English)</strong> trong môi trường mô phỏng LMSE UEH.
+              Cấu trúc phân trang chuẩn: <strong>Listening (2 Parts trên 1 trang, mỗi Part 1 file nghe riêng)</strong>,
+              <strong>Vocabulary (1 câu / trang)</strong>, và <strong>Reading (1 Part / trang)</strong>.
+            </p>
+
+            <!-- KHỐI HỌC PHẦN COB2 -->
+            <div class="bg-[#efefef] border-l-4 border-uehOrange px-3.5 py-2.5 font-bold text-gray-800 text-[15px] mb-2">
+              Tiếng Anh Kinh Doanh - COB2 (Business English)
+            </div>
+            <div class="text-xs text-gray-500 mb-3 px-1">
+              Cấu trúc KTHP hiện tại: 41 câu (46 mục chấm điểm), 60 phút. Trang 1: Listening (Part 1 & 2) • Trang 2–16: Vocabulary (15 trang) • Trang 17–18: Reading (Passage 1 & 2).
+            </div>
+
+            <div class="border-t border-gray-200 mb-6">
+              ${examRowsHtml}
+            </div>
+
+            <!-- KHỐI ĐỀ THI CÁ NHÂN -->
+            <div class="bg-[#efefef] border-l-4 border-uehOrange px-3.5 py-2.5 font-bold text-gray-800 text-[15px] mb-2">
+              Đề thi cá nhân
+            </div>
+            <div class="border-b border-gray-200 py-3.5 px-2 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="mt-0.5 text-uehTeal">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                </div>
+                <div>
+                  <div onclick="navigateTo('custom')" class="text-[14px] font-medium text-uehOrange hover:underline cursor-pointer">
+                    Tải đề và thiết lập phòng thi COB2 mới
+                  </div>
+                  <div class="text-xs text-gray-500 mt-0.5">
+                    Tự nhập ngân hàng câu hỏi Listening, Vocabulary, Reading theo định dạng JSON hoặc mẫu có sẵn.
+                  </div>
+                </div>
+              </div>
+              <button onclick="navigateTo('custom')" class="px-3.5 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+                Tạo đề
+              </button>
+            </div>
+
+            <p class="text-[11px] text-gray-500 mt-5">
+              Đáp án và lời giải trong ngân hàng do đội ngũ học thuật biên soạn tham khảo phục vụ ôn thi COB2 UEH.
+            </p>
+          </div>
+
+          <!-- CỘT SIDEBAR BÊN PHẢI -->
+          <div class="lg:col-span-3 space-y-4">
+            <!-- Widget Thống kê -->
+            <div class="bg-[#f8f9fa] border border-gray-200 rounded p-4">
+              <div class="flex items-center gap-2 font-bold text-gray-800 text-sm pb-2.5 mb-3 border-b border-gray-200">
+                <span class="w-6 h-6 rounded bg-uehOrange text-white flex items-center justify-center text-xs">📊</span>
+                <span>Thống kê học phần</span>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Đang trực tuyến</span>
+                  <span class="font-bold text-uehTeal">12</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Số đề COB2 sẵn có</span>
+                  <span class="font-bold text-uehTeal">${state.exams.length}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Lượt đã hoàn thành</span>
+                  <span class="font-bold text-uehTeal">${state.history.length}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Tổng số trang/đề</span>
+                  <span class="font-bold text-uehTeal">18 trang</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Widget Điều hướng -->
+            <div class="bg-[#f8f9fa] border border-gray-200 rounded p-4">
+              <div class="flex items-center gap-2 font-bold text-gray-800 text-sm pb-2.5 mb-3 border-b border-gray-200">
+                <span class="w-6 h-6 rounded bg-uehOrange text-white flex items-center justify-center text-xs">☰</span>
+                <span>Điều hướng</span>
+              </div>
+              <ul class="space-y-2 text-xs">
+                <li><button onclick="navigateTo('home')" class="text-uehOrange hover:underline font-medium">Trang chủ hệ thống</button></li>
+                <li>
+                  <button onclick="navigateTo('course')" class="text-uehOrange hover:underline font-medium">Học phần</button>
+                  <div class="pl-3 mt-1 text-gray-700 font-medium">↳ Tiếng Anh Kinh Doanh (COB2)</div>
+                </li>
+                <li><button onclick="navigateTo('custom')" class="text-uehOrange hover:underline font-medium">Tạo đề thi cá nhân</button></li>
+                <li><button onclick="navigateTo('history')" class="text-uehOrange hover:underline font-medium">Lịch sử luyện thi (${state.history.length})</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÀN HÌNH 2: THIẾT LẬP BÀI THI (GIỐNG ẢNH 2 & 3) ---
+    function renderSetupScreen() {
+      const exam = state.exams.find(e => e.id === state.selectedExamId) || state.exams[0];
+      const totalItems = getAllGradedItems(exam).length;
+      const avgMin = (state.setupConfig.durationMinutes / totalItems).toFixed(1).replace('.', ',');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-9 bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+            <div class="text-xs text-gray-500 mb-2">
+              Trang chủ <span class="mx-1">›</span> COB2 <span class="mx-1">›</span> Thiết lập bài thi
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Thiết lập bài thi</h1>
+            <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-6"></div>
+
+            <div class="space-y-5 text-[13px]">
+              <!-- Tên bài thi -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <label class="sm:col-span-3 font-semibold text-gray-700">Tên bài thi</label>
+                <div class="sm:col-span-7">
+                  <input type="text" value="${state.setupConfig.title}"
+                    oninput="state.setupConfig.title = this.value"
+                    class="w-full border border-gray-300 rounded px-3 py-2 text-gray-800 focus:outline-none focus:border-uehTeal" />
+                </div>
+              </div>
+
+              <!-- Chế độ làm bài -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <label class="sm:col-span-3 font-semibold text-gray-700 pt-1">Chế độ làm bài</label>
+                <div class="sm:col-span-9 space-y-2">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="examMode" value="timed" ${state.setupConfig.mode === 'timed' ? 'checked' : ''}
+                      onchange="state.setupConfig.mode = 'timed'; render();" class="accent-uehTeal" />
+                    <span>Thi mô phỏng có giới hạn thời gian</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="examMode" value="practice" ${state.setupConfig.mode === 'practice' ? 'checked' : ''}
+                      onchange="state.setupConfig.mode = 'practice'; render();" class="accent-uehTeal" />
+                    <span>Ôn tập không giới hạn thời gian, xem đáp án gợi ý khi cần</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Thời gian làm bài -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <label class="sm:col-span-3 font-semibold text-gray-700 pt-2">Thời gian làm bài</label>
+                <div class="sm:col-span-9">
+                  <div class="flex items-center gap-2 mb-2">
+                    <input type="number" min="5" max="180" value="${state.setupConfig.durationMinutes}"
+                      ${state.setupConfig.mode === 'practice' ? 'disabled' : ''}
+                      oninput="state.setupConfig.durationMinutes = parseInt(this.value) || 60; render();"
+                      class="w-24 border border-gray-300 rounded px-3 py-1.5 text-gray-800 disabled:bg-gray-100" />
+                    <span class="text-gray-600">phút</span>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${[30, 45, 60, 75].map(m => `
+                      <button type="button" onclick="state.setupConfig.durationMinutes = ${m}; render();"
+                        class="px-3 py-1 text-xs border border-gray-300 rounded bg-gray-100 hover:bg-gray-200 text-gray-700">
+                        ${m} phút
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quy tắc phân trang COB2 -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <label class="sm:col-span-3 font-semibold text-gray-700 pt-1">Cấu trúc hiển thị</label>
+                <div class="sm:col-span-9 bg-blue-50/70 border border-blue-200 rounded p-3 text-xs text-gray-700 space-y-1">
+                  <div>• <strong>Trang 1 — Section 1 (Listening):</strong> Hiển thị cả Part 1 (5 câu) và Part 2 (10 chỗ trống) trên cùng 1 trang, mỗi Part đi kèm 1 trình phát audio riêng.</div>
+                  <div>• <strong>Trang 2–16 — Section 2 (Vocabulary):</strong> Hiển thị chính xác 1 câu hỏi mỗi trang (15 trang).</div>
+                  <div>• <strong>Trang 17 — Section 3 (Reading Part 1):</strong> Trọn vẹn Passage 1 (Câu 26–33) trên 1 trang.</div>
+                  <div>• <strong>Trang 18 — Section 3 (Reading Part 2):</strong> Trọn vẹn Passage 2 Gap-Fill (Câu 34–41) trên 1 trang.</div>
+                </div>
+              </div>
+
+              <!-- Thang điểm -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <label class="sm:col-span-3 font-semibold text-gray-700">Thang điểm</label>
+                <div class="sm:col-span-7">
+                  <select onchange="state.setupConfig.scale = Number(this.value)"
+                    class="w-full border border-gray-300 rounded px-3 py-2 bg-white text-gray-800">
+                    <option value="10" ${state.setupConfig.scale === 10 ? 'selected' : ''}>10 điểm</option>
+                    <option value="100" ${state.setupConfig.scale === 100 ? 'selected' : ''}>100 điểm</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Tùy chọn xáo trộn (Giống hệt ảnh image_fececd.png) -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <label class="sm:col-span-3 font-semibold text-gray-700 pt-0.5">Tùy chọn</label>
+                <div class="sm:col-span-9 space-y-2.5">
+                  <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" ${state.setupConfig.shuffleQuestions ? 'checked' : ''}
+                      onchange="state.setupConfig.shuffleQuestions = this.checked"
+                      class="w-3.5 h-3.5 accent-uehTeal rounded cursor-pointer" />
+                    <span class="text-gray-800">Xáo trộn thứ tự câu hỏi</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" ${state.setupConfig.shuffleOptions ? 'checked' : ''}
+                      onchange="state.setupConfig.shuffleOptions = this.checked"
+                      class="w-3.5 h-3.5 accent-uehTeal rounded cursor-pointer" />
+                    <span class="text-gray-800">Xáo trộn phương án trả lời</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Nút hành động -->
+              <div class="pt-4 border-t border-gray-200 flex items-center justify-between">
+                <button onclick="navigateTo('home')" class="px-4 py-2 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+                  Quay lại
+                </button>
+                <button onclick="confirmStartExam()" class="px-5 py-2.5 text-xs font-semibold bg-uehTeal hover:bg-uehTealDark text-white rounded shadow-sm">
+                  Bắt đầu làm bài
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CỘT PHẢI: THÔNG TIN ĐỀ THI -->
+          <div class="lg:col-span-3">
+            <div class="bg-[#f8f9fa] border border-gray-200 rounded p-4">
+              <div class="flex items-center gap-2 font-bold text-gray-800 text-sm pb-2.5 mb-3 border-b border-gray-200">
+                <span class="w-6 h-6 rounded bg-uehOrange text-white flex items-center justify-center text-xs">📄</span>
+                <span>Thông tin đề thi</span>
+              </div>
+              <div class="font-semibold text-xs text-gray-800 mb-3">${exam.title}</div>
+              <div class="space-y-2 text-xs border-b border-gray-200 pb-3 mb-3">
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Tổng số câu đề gốc</span>
+                  <span class="font-bold text-uehTeal">41 câu</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Tổng mục chấm điểm</span>
+                  <span class="font-bold text-uehTeal">${totalItems} mục</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Số trang bài thi</span>
+                  <span class="font-bold text-uehTeal">18 trang</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Thời gian trung bình</span>
+                  <span class="font-bold text-uehTeal">${avgMin} phút/mục</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-gray-500 leading-relaxed">
+                Phần Listening (Trang 1) tích hợp sẵn 2 file nghe riêng biệt cho Part 1 và Part 2.
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÀN HÌNH 3: ĐANG LÀM BÀI THI (TRANG 1 -> TRANG 18) ---
+    function renderExamScreen() {
+      if (!state.session) return renderHomeOrCourse();
+      const exam = getActiveExamData();
+      const pages = buildPagesStructure(exam);
+      const currentIdx = state.session.currentPageIndex || 0;
+      const currentPage = pages[currentIdx];
+
+      let pageMainHtml = '';
+      if (currentPage.type === 'listening_all') {
+        pageMainHtml = renderListeningPage(exam);
+      } else if (currentPage.type === 'vocab_single') {
+        pageMainHtml = renderVocabularySinglePage(currentPage.question);
+      } else if (currentPage.type === 'reading_part1') {
+        pageMainHtml = renderReadingPart1Page(exam);
+      } else if (currentPage.type === 'reading_part2') {
+        pageMainHtml = renderReadingPart2Page(exam);
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- CỘT NỘI DUNG BÀI THI -->
+          <div class="lg:col-span-9 bg-white border border-gray-200 rounded p-4 sm:p-6 shadow-sm">
+            <div class="text-xs text-gray-500 mb-1.5">
+              Trang chủ <span class="mx-1">›</span> COB2 <span class="mx-1">›</span> Đang làm bài
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-800">${state.session.title}</h1>
+            <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-2"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 mb-5 pb-3 border-b border-gray-200">
+              <span>${currentPage.title}</span>
+              <span class="font-semibold text-uehTeal bg-teal-50 px-2.5 py-1 rounded border border-teal-200">
+                ${currentPage.subtitle}
+              </span>
+            </div>
+
+            <!-- NỘI DUNG TRANG HIỆN TẠI -->
+            <div>${pageMainHtml}</div>
+
+            <!-- THANH ĐIỀU HƯỚNG TRANG TRƯỚC / TRANG SAU -->
+            <div class="mt-6 pt-4 border-t border-gray-200 flex items-center justify-between gap-3">
+              ${currentIdx > 0 ? `
+                <button onclick="goToExamPage(${currentIdx - 1})"
+                  class="px-4 py-2 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+                  ‹ Trang trước
+                </button>
+              ` : '<div></div>'}
+
+              <div class="text-xs text-gray-500 hidden sm:block">
+                Trang <strong>${currentIdx + 1}</strong> / ${pages.length}
+              </div>
+
+              ${currentIdx < pages.length - 1 ? `
+                <button onclick="goToExamPage(${currentIdx + 1})"
+                  class="px-5 py-2 text-xs font-semibold bg-uehTeal hover:bg-uehTealDark text-white rounded shadow-sm">
+                  Trang sau ›
+                </button>
+              ` : `
+                <button onclick="openSummaryScreen()"
+                  class="px-5 py-2 text-xs font-semibold bg-uehOrange hover:bg-uehOrangeHover text-white rounded shadow-sm">
+                  Hoàn thành & Tóm tắt ›
+                </button>
+              `}
+            </div>
+          </div>
+
+          <!-- CỘT SIDEBAR BÊN PHẢI: ĐỒNG HỒ + BẢNG CÂU HỎI -->
+          <div class="lg:col-span-3 space-y-4 lg:sticky lg:top-4">
+            ${renderExamSidebar(exam, pages, currentIdx)}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TRANG 1: LISTENING (CẢ 2 PART TRÊN 1 TRANG - MỖI PART 1 FILE NGHE RIÊNG) ---
+    function renderListeningPage(exam) {
+      const p1 = exam.listening.part1;
+      const p2 = exam.listening.part2;
+
+      const renderPartAudioBar = (partKey, fileNameLabel) => {
+        const st = synthPlayerState[partKey];
+        return `
+          <div class="bg-[#f4f6f9] border border-gray-300 rounded p-3 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 text-xs font-semibold text-uehTeal">
+                <span class="w-5 h-5 rounded bg-uehTeal text-white flex items-center justify-center text-[11px]">🎧</span>
+                <span>${fileNameLabel}</span>
+              </div>
+              <div class="flex items-center gap-1 text-xs">
+                <span class="text-gray-500 mr-1">Tốc độ:</span>
+                ${[0.75, 1.0, 1.25].map(r => `
+                  <button type="button" data-rate="${r}" onclick="setAudioSpeed(${r})"
+                    class="speed-btn px-2 py-0.5 rounded border text-[11px] font-medium ${state.audioSettings.playbackRate === r ? 'bg-uehTeal text-white border-uehTeal' : 'bg-white text-gray-700 border-gray-300'}">
+                    ${r}x
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 mb-2">
+              <button type="button" id="builtin-play-btn-${partKey}" onclick="toggleBuiltinAudio('${partKey}')"
+                class="px-3.5 py-1.5 text-xs font-semibold bg-uehTeal hover:bg-uehTealDark text-white rounded shadow-xs min-w-[105px]">
+                ${(st.isPlaying && !st.isPaused) ? '⏸ Tạm dừng' : '▶ Nghe Audio'}
+              </button>
+              <button type="button" onclick="skipBuiltinAudio('${partKey}', -5)"
+                class="px-2.5 py-1.5 text-[11px] bg-white hover:bg-gray-100 rounded border border-gray-300 text-gray-700" title="Tua lùi 5 giây">
+                ↺ -5s
+              </button>
+              <button type="button" onclick="skipBuiltinAudio('${partKey}', 5)"
+                class="px-2.5 py-1.5 text-[11px] bg-white hover:bg-gray-100 rounded border border-gray-300 text-gray-700" title="Tua tới 5 giây">
+                +5s ↻
+              </button>
+              <span id="builtin-time-${partKey}" class="ml-auto text-xs font-mono text-gray-600 tabular-nums">
+                ${formatTime(st.elapsedSec)} / ${formatTime(st.totalSec)}
+              </span>
+            </div>
+
+            <input id="builtin-slider-${partKey}" type="range" min="0" max="100"
+              value="${Math.min(100, Math.round((st.elapsedSec / st.totalSec) * 100))}"
+              oninput="seekBuiltinAudioByRange('${partKey}', this.value)"
+              class="w-full h-1.5 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-uehOrange" />
+          </div>
+        `;
+      };
+
+      // PART 1: 5 câu trắc nghiệm
+      const part1Html = p1.questions.map((q, qIdx) => {
+        const userAns = state.session.answers[q.id];
+        const isFlagged = !!state.session.flags[q.id];
+        return `
+          <div id="dom-${q.id}" class="border border-gray-200 rounded mb-4 overflow-hidden transition-all">
+            <div class="bg-[#f7f7f7] border-b border-gray-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-sm text-gray-800">Câu hỏi ${qIdx + 1}</span>
+                <span id="qstatus-${q.id}" class="text-gray-500">${userAns ? 'Đã trả lời' : 'Chưa trả lời'}</span>
+                <button type="button" onclick="toggleFlag('${q.id}')"
+                  class="flex items-center gap-1 ${isFlagged ? 'text-red-600 font-semibold' : 'text-gray-600 hover:text-gray-900'}">
+                  <span>⚑</span><span>${isFlagged ? 'Bỏ đặt cờ' : 'Đặt cờ'}</span>
+                </button>
+              </div>
+              <span class="text-gray-400">Listening Part 1</span>
+            </div>
+            <div class="p-4">
+              <p class="text-[14px] text-gray-800 font-medium mb-3">${q.text}</p>
+              <div class="space-y-2.5 text-[13.5px]">
+                ${['A', 'B', 'C', 'D'].map(optKey => `
+                  <label class="flex items-start gap-2.5 cursor-pointer p-1.5 rounded hover:bg-gray-50">
+                    <input type="radio" name="radio_${q.id}" value="${optKey}" ${userAns === optKey ? 'checked' : ''}
+                      onchange="setAnswer('${q.id}', '${optKey}')"
+                      class="mt-1 accent-uehTeal cursor-pointer" />
+                    <span><strong class="font-normal text-gray-600 mr-1">${optKey.toLowerCase()}.</strong> ${q.options[optKey]}</span>
+                  </label>
+                `).join('')}
+              </div>
+              ${renderPracticeHintBox(q.id, q.answer, q.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // PART 2: Hiển thị dạng ĐOẠN VĂN LIỀN MẠCH (không tách từng câu xuống)
+      const paragraphsHtml = p2.paragraphs.map(paraText => {
+        let htmlPara = paraText;
+        p2.blanks.forEach(b => {
+          const val = state.session.answers[b.id] || '';
+          const inputHtml = `<span id="dom-${b.id}" class="inline-flex items-center mx-1 align-baseline"><span class="text-xs font-bold text-uehTeal mr-1">(${b.blankNum})</span><input type="text" value="${val.replace(/"/g, '&quot;')}" autocomplete="off" spellcheck="false" oninput="setAnswer('${b.id}', this.value)" class="w-28 sm:w-32 border-b-2 border-uehTeal bg-teal-50/40 focus:bg-white focus:border-uehOrange px-1.5 py-0 text-[13.5px] font-semibold text-gray-900 focus:outline-none rounded-t leading-normal" /></span>`;
+          htmlPara = htmlPara.replace(`{{${b.blankNum}}}`, inputHtml);
+        });
+        return `<p class="mb-4 last:mb-0 text-justify">${htmlPara}</p>`;
+      }).join('');
+
+      const part2FlagsRow = p2.blanks.map(b => {
+        const isFlagged = !!state.session.flags[b.id];
+        const hasVal = !!(state.session.answers[b.id] && state.session.answers[b.id].trim());
+        return `
+          <button type="button" onclick="toggleFlag('${b.id}')"
+            class="px-2 py-1 text-[11px] rounded border flex items-center gap-1 ${isFlagged ? 'bg-red-50 border-red-300 text-red-700 font-semibold' : hasVal ? 'bg-gray-100 border-gray-300 text-gray-700' : 'bg-white border-gray-200 text-gray-500'}">
+            <span>(${b.blankNum})</span>
+            <span>${isFlagged ? '⚑' : '⚐'}</span>
+          </button>
+        `;
+      }).join('');
+
+      const part2PracticeHints = state.session.mode === 'practice' ? `
+        <div class="mt-3 pt-3 border-t border-gray-200">
+          <button type="button" onclick="toggleHintInPractice('L2_ALL')" class="text-xs font-semibold text-uehTeal hover:underline">
+            ${state.session.revealedHints['L2_ALL'] ? 'Ẩn đáp án gợi ý Part 2' : 'Xem đáp án gợi ý Part 2 (Chế độ ôn tập)'}
+          </button>
+          ${state.session.revealedHints['L2_ALL'] ? `
+            <div class="mt-2 p-3 bg-[#fcf8e3] border border-[#faebcc] rounded text-xs text-gray-800 grid grid-cols-2 sm:grid-cols-5 gap-2">
+              ${p2.blanks.map(b => `<div><strong>(${b.blankNum})</strong> ${b.answer}</div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      return `
+        <!-- PHẦN 1: LISTENING PART 1 + FILE NGHE PART 1 -->
+        <div class="mb-8">
+          <div class="bg-[#efefef] border-l-4 border-uehOrange px-3.5 py-2 font-bold text-gray-800 text-sm mb-3">
+            ${p1.title}
+          </div>
+          ${renderPartAudioBar('part1', 'Audio Part 1: part 1.wav')}
+          ${part1Html}
+        </div>
+
+        <!-- PHẦN 2: LISTENING PART 2 + FILE NGHE PART 2 -->
+        <div>
+          <div class="bg-[#efefef] border-l-4 border-uehTeal px-3.5 py-2 font-bold text-gray-800 text-sm mb-3">
+            ${p2.title}
+          </div>
+          ${renderPartAudioBar('part2', 'Audio Part 2: part2-financial-management-1speaker.wav')}
+
+          <div class="border border-gray-200 rounded overflow-hidden">
+            <div class="bg-[#f7f7f7] border-b border-gray-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-gray-800">Summary Completion (1) – (10)</span>
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="text-gray-500 mr-1">Đặt cờ nhanh:</span>
+                ${part2FlagsRow}
+              </div>
+            </div>
+            <div class="p-4 sm:p-6 text-[14.5px] leading-[2.1] text-gray-800">
+              ${paragraphsHtml}
+            </div>
+            <div class="px-4 pb-3">
+              ${part2PracticeHints}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TRANG 2 ĐẾN 16: VOCABULARY (CHÍNH XÁC 1 CÂU / TRANG - Y HỆT ẢNH 4) ---
+    function renderVocabularySinglePage(vq) {
+      const userAns = state.session.answers[vq.id];
+      const isFlagged = !!state.session.flags[vq.id];
+      const displayQuestionNumber = (state.session.currentPageIndex || 1) + 10;
+
+      return `
+        <div id="dom-${vq.id}" class="border border-gray-200 rounded overflow-hidden">
+          <!-- Header hộp câu hỏi giống hệt ảnh 4 -->
+          <div class="bg-[#f7f7f7] border-b border-gray-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-[15px] text-gray-800">Câu hỏi ${displayQuestionNumber}</span>
+              <span id="qstatus-${vq.id}" class="text-gray-600">${userAns ? 'Đã trả lời' : 'Chưa trả lời'}</span>
+              <button type="button" onclick="toggleFlag('${vq.id}')"
+                class="flex items-center gap-1 ${isFlagged ? 'text-red-600 font-semibold' : 'text-gray-600 hover:text-gray-900'}">
+                <span>⚑</span>
+                <span>${isFlagged ? 'Bỏ đặt cờ' : 'Đặt cờ'}</span>
+              </button>
+            </div>
+            <span class="text-gray-400">COB2 - Vocabulary</span>
+          </div>
+
+          <!-- Thân câu hỏi -->
+          <div class="p-5 sm:p-6">
+            <p class="text-[15px] text-gray-800 mb-5 leading-relaxed">
+              ${vq.text}
+            </p>
+
+            <div class="space-y-3 text-[14px]">
+              ${['A', 'B', 'C', 'D'].map(optKey => `
+                <label class="flex items-start gap-3 cursor-pointer p-2 rounded hover:bg-gray-50 transition-colors">
+                  <input type="radio" name="vocab_${vq.id}" value="${optKey}" ${userAns === optKey ? 'checked' : ''}
+                    onchange="setAnswer('${vq.id}', '${optKey}')"
+                    class="mt-1 accent-uehTeal cursor-pointer" />
+                  <span>
+                    <span class="text-gray-600 mr-1.5">${optKey.toLowerCase()}.</span>
+                    <span class="text-gray-800">${vq.options[optKey]}</span>
+                  </span>
+                </label>
+              `).join('')}
+            </div>
+
+            ${renderPracticeHintBox(vq.id, vq.answer, vq.explanation)}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TRANG 17: READING PASSAGE 1 (TRỌN VẸN BÀI ĐỌC & CÂU 26-33 TRÊN 1 TRANG) ---
+    function renderReadingPart1Page(exam) {
+      const rp1 = exam.reading.part1;
+
+      const mcqHtml = rp1.mcqQuestions.map(q => {
+        const userAns = state.session.answers[q.id];
+        const isFlagged = !!state.session.flags[q.id];
+        return `
+          <div id="dom-${q.id}" class="border border-gray-200 rounded mb-4 overflow-hidden">
+            <div class="bg-[#f7f7f7] border-b border-gray-200 px-3.5 py-2 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="font-bold text-gray-800">Câu hỏi ${q.displayNum}</span>
+                <span id="qstatus-${q.id}" class="text-gray-500">${userAns ? 'Đã trả lời' : 'Chưa trả lời'}</span>
+                <button type="button" onclick="toggleFlag('${q.id}')" class="${isFlagged ? 'text-red-600 font-semibold' : 'text-gray-600'}">
+                  ⚑ ${isFlagged ? 'Bỏ cờ' : 'Đặt cờ'}
+                </button>
+              </div>
+              <span class="text-gray-400">Multiple Choice</span>
+            </div>
+            <div class="p-3.5">
+              <p class="text-[13.5px] font-medium text-gray-800 mb-2.5">${q.text}</p>
+              <div class="space-y-2 text-[13px]">
+                ${['A', 'B', 'C', 'D'].map(optKey => `
+                  <label class="flex items-start gap-2 cursor-pointer p-1 rounded hover:bg-gray-50">
+                    <input type="radio" name="r1_${q.id}" value="${optKey}" ${userAns === optKey ? 'checked' : ''}
+                      onchange="setAnswer('${q.id}', '${optKey}')" class="mt-0.5 accent-uehTeal" />
+                    <span><strong class="font-normal text-gray-500 mr-1">${optKey.toLowerCase()}.</strong> ${q.options[optKey]}</span>
+                  </label>
+                `).join('')}
+              </div>
+              ${renderPracticeHintBox(q.id, q.answer, q.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tfngHtml = rp1.tfngQuestions.map(q => {
+        const userAns = state.session.answers[q.id];
+        const isFlagged = !!state.session.flags[q.id];
+        return `
+          <div id="dom-${q.id}" class="border border-gray-200 rounded mb-3.5 overflow-hidden">
+            <div class="bg-[#f7f7f7] border-b border-gray-200 px-3.5 py-2 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="font-bold text-gray-800">Câu hỏi ${q.displayNum}</span>
+                <span id="qstatus-${q.id}" class="text-gray-500">${userAns ? 'Đã trả lời' : 'Chưa trả lời'}</span>
+                <button type="button" onclick="toggleFlag('${q.id}')" class="${isFlagged ? 'text-red-600 font-semibold' : 'text-gray-600'}">
+                  ⚑ ${isFlagged ? 'Bỏ cờ' : 'Đặt cờ'}
+                </button>
+              </div>
+              <span class="text-gray-400">TRUE / FALSE / NOT GIVEN</span>
+            </div>
+            <div class="p-3.5">
+              <p class="text-[13.5px] text-gray-800 mb-2.5">${q.text}</p>
+              <div class="flex flex-wrap gap-2 text-xs">
+                ${['TRUE', 'FALSE', 'NOT GIVEN'].map(choice => `
+                  <label class="flex items-center gap-1.5 px-3 py-1.5 rounded border cursor-pointer ${userAns === choice ? 'bg-teal-50 border-uehTeal text-uehTeal font-semibold' : 'bg-white border-gray-300 hover:bg-gray-50'}">
+                    <input type="radio" name="tfng_${q.id}" value="${choice}" ${userAns === choice ? 'checked' : ''}
+                      onchange="setAnswer('${q.id}', '${choice}')" class="accent-uehTeal" />
+                    <span>${choice}</span>
+                  </label>
+                `).join('')}
+              </div>
+              ${renderPracticeHintBox(q.id, q.answer, q.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-[#efefef] border-l-4 border-uehOrange px-3.5 py-2 font-bold text-gray-800 text-sm mb-4">
+          ${rp1.title}
+        </div>
+
+        <!-- Chia 2 cột trên màn hình lớn: Trái là bài đọc cố định/cuộn độc lập, Phải là 8 câu hỏi -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <div class="xl:col-span-6 bg-[#fcfcfc] border border-gray-300 rounded p-4 sm:p-5 xl:max-h-[760px] xl:overflow-y-auto custom-scrollbar">
+            <h3 class="text-base font-bold text-uehTeal mb-3 pb-2 border-b border-gray-200">
+              ${rp1.passageTitle}
+            </h3>
+            <div class="space-y-3.5 text-[14px] leading-relaxed text-gray-800 text-justify">
+              ${rp1.paragraphs.map(p => `<p>${p}</p>`).join('')}
+            </div>
+          </div>
+
+          <div class="xl:col-span-6 xl:max-h-[760px] xl:overflow-y-auto custom-scrollbar pr-1">
+            <div class="text-xs font-bold uppercase tracking-wide text-uehTeal mb-2">
+              Questions 26–29: Choose the correct answer (A, B, C, or D)
+            </div>
+            ${mcqHtml}
+
+            <div class="text-xs font-bold uppercase tracking-wide text-uehTeal mt-5 mb-2">
+              Questions 30–33: Decide if each statement is TRUE, FALSE, or NOT GIVEN
+            </div>
+            ${tfngHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TRANG 18: READING PASSAGE 2 (GAP-FILL / CLOZE TRÊN 1 TRANG - ĐOẠN VĂN LIỀN MẠCH & WORD BANK KHÔNG GHI CHÚ) ---
+    function renderReadingPart2Page(exam) {
+      const rp2 = exam.reading.part2;
+
+      const paragraphsHtml = rp2.paragraphs.map(paraText => {
+        let htmlPara = paraText;
+        rp2.blanks.forEach(b => {
+          const currentVal = state.session.answers[b.id] || '';
+          const optionsHtml = rp2.wordBank.map(w => `
+            <option value="${w}" ${currentVal.toLowerCase() === w.toLowerCase() ? 'selected' : ''}>${w}</option>
+          `).join('');
+
+          const selectWidget = `<span id="dom-${b.id}" class="inline-flex items-center mx-1 align-baseline"><span class="text-xs font-bold text-uehOrange mr-1">(${b.displayNum})</span><select onchange="setAnswer('${b.id}', this.value)" class="border-2 ${currentVal ? 'border-uehTeal bg-teal-50/60 font-semibold text-uehTeal' : 'border-gray-300 bg-white text-gray-700'} rounded px-2 py-0.5 text-[13.5px] focus:outline-none focus:border-uehOrange cursor-pointer"><option value="">-- chọn từ --</option>${optionsHtml}</select></span>`;
+          htmlPara = htmlPara.replace(`{{${b.displayNum}}}`, selectWidget);
+        });
+        return `<p class="mb-4 last:mb-0 text-justify">${htmlPara}</p>`;
+      }).join('');
+
+      const flagsRow = rp2.blanks.map(b => {
+        const isFlagged = !!state.session.flags[b.id];
+        return `
+          <button type="button" onclick="toggleFlag('${b.id}')"
+            class="px-2 py-1 text-[11px] rounded border ${isFlagged ? 'bg-red-50 border-red-300 text-red-700 font-semibold' : 'bg-white border-gray-200 text-gray-600'}">
+            (${b.displayNum}) ${isFlagged ? '⚑' : '⚐'}
+          </button>
+        `;
+      }).join('');
+
+      const practiceHints = state.session.mode === 'practice' ? `
+        <div class="mt-4 pt-3 border-t border-gray-200">
+          <button type="button" onclick="toggleHintInPractice('R2_ALL')" class="text-xs font-semibold text-uehTeal hover:underline">
+            ${state.session.revealedHints['R2_ALL'] ? 'Ẩn đáp án gợi ý Passage 2' : 'Xem đáp án gợi ý Passage 2 (Chế độ ôn tập)'}
+          </button>
+          ${state.session.revealedHints['R2_ALL'] ? `
+            <div class="mt-2 p-3 bg-[#fcf8e3] border border-[#faebcc] rounded text-xs text-gray-800 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${rp2.blanks.map(b => `<div><strong>(${b.displayNum})</strong> ${b.answer}</div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      return `
+        <div class="bg-[#efefef] border-l-4 border-uehOrange px-3.5 py-2 font-bold text-gray-800 text-sm mb-4">
+          ${rp2.title}
+        </div>
+
+        <!-- WORD BANK (CHỈ HIỂN THỊ 10 TỪ, KHÔNG CÓ GHI CHÚ) -->
+        <div class="bg-[#f8fafc] border border-gray-300 rounded p-4 mb-5">
+          <div class="flex flex-wrap gap-2">
+            ${rp2.wordBank.map(word => {
+              const isUsed = rp2.blanks.some(b => (state.session.answers[b.id] || '').toLowerCase() === word.toLowerCase());
+              return `
+                <span class="px-3 py-1 rounded text-xs font-medium border ${isUsed ? 'bg-gray-200 text-gray-500 line-through border-gray-300' : 'bg-white text-uehTeal border-teal-200 shadow-xs'}">
+                  ${word}
+                </span>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- ĐOẠN VĂN LIỀN MẠCH ĐIỀN TỪ -->
+        <div class="border border-gray-200 rounded overflow-hidden">
+          <div class="bg-[#f7f7f7] border-b border-gray-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-gray-800">Passage 2 (Questions 34 – 41)</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-gray-500 mr-1">Đặt cờ:</span>
+              ${flagsRow}
+            </div>
+          </div>
+          <div class="p-4 sm:p-6 text-[14.5px] leading-[2.2] text-gray-800">
+            ${paragraphsHtml}
+          </div>
+          <div class="px-5 pb-4">
+            ${practiceHints}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPracticeHintBox(itemId, answer, explanation) {
+      if (!state.session || state.session.mode !== 'practice') return '';
+      const isShown = !!state.session.revealedHints[itemId];
+      return `
+        <div class="mt-3 pt-2.5 border-t border-dashed border-gray-200">
+          <button type="button" onclick="toggleHintInPractice('${itemId}')" class="text-xs font-semibold text-uehTeal hover:underline">
+            ${isShown ? 'Ẩn đáp án tham khảo' : 'Xem đáp án tham khảo'}
+          </button>
+          ${isShown ? `
+            <div class="mt-2 p-2.5 bg-[#fcf8e3] border border-[#faebcc] rounded text-xs text-gray-800">
+              <div class="font-bold text-[#8a6d3b]">Đáp án tham khảo: ${answer}</div>
+              <div class="mt-0.5 text-gray-700">${explanation}</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // --- SIDEBAR BẢNG CÂU HỎI PHÂN NHÓM THEO PHẦN ---
+    function renderExamSidebar(exam, pages, currentIdx) {
+      const allItems = getAllGradedItems(exam);
+      const answeredCount = allItems.filter(it => {
+        const v = state.session.answers[it.id];
+        return v !== undefined && String(v).trim() !== '';
+      }).length;
+      const pct = Math.round((answeredCount / allItems.length) * 100);
+
+      const renderGroupBoxes = (items) => items.map(it => {
+        const isAnswered = state.session.answers[it.id] !== undefined && String(state.session.answers[it.id]).trim() !== '';
+        const isFlagged = !!state.session.flags[it.id];
+        const isCurrentPage = it.pageIndex === currentIdx;
+        return `
+          <div id="qnav-${it.id}"
+            onclick="goToExamPage(${it.pageIndex}, 'dom-${it.id}')"
+            title="${it.displayTitle}"
+            class="q-nav-box ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''} ${isCurrentPage ? 'active-page' : ''}">
+            <span class="pt-0.5 text-[10px]">${it.navLabel}</span>
+            <div class="q-nav-bottom"></div>
+          </div>
+        `;
+      }).join('');
+
+      const listeningP1Items = allItems.filter(i => i.section === 'Listening Part 1');
+      const listeningP2Items = allItems.filter(i => i.section === 'Listening Part 2');
+      const vocabItems = allItems.filter(i => i.section === 'Vocabulary');
+      const r1Items = allItems.filter(i => i.section === 'Reading Part 1');
+      const r2Items = allItems.filter(i => i.section === 'Reading Part 2');
+
+      return `
+        <!-- ĐỒNG HỒ ĐẾM NGƯỢC -->
+        <div class="bg-[#fdf3ef] border border-[#f5d5c8] rounded px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-medium text-gray-700">
+            ${state.session.mode === 'timed' ? 'Thời gian còn lại' : 'Chế độ làm bài'}
+          </span>
+          <span id="exam-timer-display" class="text-lg font-extrabold text-uehOrange tabular-nums">
+            ${state.session.mode === 'timed' ? formatTime(state.session.remainingSeconds) : 'Ôn tập'}
+          </span>
+        </div>
+
+        <!-- BẢNG CÂU HỎI -->
+        <div class="bg-[#f8f9fa] border border-gray-200 rounded p-4">
+          <div class="flex items-center gap-2 font-bold text-gray-800 text-sm pb-2.5 mb-3 border-b border-gray-200">
+            <span class="w-6 h-6 rounded bg-uehOrange text-white flex items-center justify-center text-xs">✳</span>
+            <span>Bảng câu hỏi</span>
+          </div>
+
+          <div class="space-y-3 mb-3">
+            <div>
+              <div class="text-[11px] font-bold text-uehTeal mb-1 flex justify-between">
+                <span>Listening (Trang 1 - 2 Parts)</span>
+                <span class="text-gray-400 font-normal">15 mục</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${renderGroupBoxes([...listeningP1Items, ...listeningP2Items])}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold text-uehTeal mb-1 flex justify-between">
+                <span>Vocabulary (1 câu / trang)</span>
+                <span class="text-gray-400 font-normal">Tr.2–16</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${renderGroupBoxes(vocabItems)}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold text-uehTeal mb-1 flex justify-between">
+                <span>Reading Part 1 (Passage 1)</span>
+                <span class="text-gray-400 font-normal">Tr.17</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${renderGroupBoxes(r1Items)}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold text-uehTeal mb-1 flex justify-between">
+                <span>Reading Part 2 (Passage 2)</span>
+                <span class="text-gray-400 font-normal">Tr.18</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${renderGroupBoxes(r2Items)}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-gray-600 pt-2 border-t border-gray-200 mb-3">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-gray-500 inline-block rounded-xs"></span> Đã trả lời</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-white border border-gray-400 inline-block rounded-xs"></span> Chưa trả lời</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-red-600 inline-block rounded-xs"></span> Đặt cờ</span>
+          </div>
+
+          <div class="text-xs text-gray-700 mb-1.5">
+            Đã trả lời <strong id="answered-count-text">${answeredCount} / ${allItems.length}</strong>
+          </div>
+          <div class="w-full h-1.5 bg-gray-200 rounded overflow-hidden mb-3">
+            <div id="answered-progress-bar" class="h-full bg-uehTeal transition-all" style="width: ${pct}%"></div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-gray-200 text-xs">
+            <button type="button" onclick="openSummaryScreen()" class="block text-left text-uehOrange hover:underline font-medium">
+              Kết thúc lần làm bài...
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÀN HÌNH 4: TÓM TẮT LẦN LÀM BÀI ---
+    function renderSummaryScreen() {
+      if (!state.session) return renderHomeOrCourse();
+      const exam = getActiveExamData();
+      const pages = buildPagesStructure(exam);
+      const allItems = getAllGradedItems(exam);
+      const answeredCount = allItems.filter(it => {
+        const v = state.session.answers[it.id];
+        return v !== undefined && String(v).trim() !== '';
+      }).length;
+
+      const rowsHtml = allItems.map(it => {
+        const val = state.session.answers[it.id];
+        const isAnswered = val !== undefined && String(val).trim() !== '';
+        const isFlagged = !!state.session.flags[it.id];
+        return `
+          <tr class="border-b border-gray-200 hover:bg-gray-50 text-xs">
+            <td class="py-2.5 px-3">
+              <button onclick="goToExamPage(${it.pageIndex}, 'dom-${it.id}')" class="text-uehOrange hover:underline font-medium">
+                ${it.displayTitle}
+              </button>
+              <span class="text-gray-400 ml-2">(${it.section})</span>
+              ${isFlagged ? '<span class="ml-1.5 text-red-600 font-bold">⚑</span>' : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right ${isAnswered ? 'text-gray-800 font-medium' : 'text-gray-500'}">
+              ${isAnswered ? 'Đã lưu câu trả lời' : 'Chưa trả lời'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-9 bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+            <div class="text-xs text-gray-500 mb-2">
+              Trang chủ <span class="mx-1">›</span> Tóm tắt bài làm
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Tóm tắt lần làm bài</h1>
+            <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-3"></div>
+            <p class="text-xs text-gray-600 mb-4">
+              Đã trả lời <strong>${answeredCount} / ${allItems.length}</strong> mục câu hỏi. Bạn có thể quay lại những câu chưa hoàn thành trước khi nộp.
+            </p>
+
+            <div class="border-t border-gray-200 mb-6">
+              <table class="w-full">
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button onclick="goToExamPage(${state.session.currentPageIndex || 0})"
+                class="px-4 py-2 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+                Quay lại làm bài
+              </button>
+              <button onclick="showModal('Nộp bài và kết thúc?', 'Sau khi nộp bài, bạn sẽ không thể thay đổi câu trả lời. Hệ thống sẽ chấm điểm và mở khóa Script & Giải thích chi tiết.', () => submitExamFinal(), 'Nộp bài và kết thúc')"
+                class="px-5 py-2.5 text-xs font-semibold bg-uehOrange hover:bg-uehOrangeHover text-white rounded shadow-sm">
+                Nộp bài và kết thúc
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 lg:sticky lg:top-4">
+            ${renderExamSidebar(exam, pages, state.session.currentPageIndex || 0)}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÀN HÌNH 5: KẾT QUẢ & XEM LẠI BÀI LÀM (GIỐNG ẢNH MẪU MỚI NHẤT) ---
+    function renderReviewScreen() {
+      const rev = state.reviewData;
+      if (!rev) return renderHomeOrCourse();
+      const exam = state.exams.find(e => e.id === rev.examId) || state.exams[0];
+
+      const wrongOrUnansweredCount = rev.itemResults.filter(it => !it.isCorrect).length;
+      const flaggedCount = rev.itemResults.filter(it => it.isFlagged).length;
+
+      const filteredResults = rev.itemResults.filter(it => {
+        if (state.reviewFilter === 'wrong') return !it.isCorrect;
+        if (state.reviewFilter === 'flagged') return !!it.isFlagged;
+        return true;
+      });
+
+      const itemsHtml = filteredResults.length ? filteredResults.map(it => {
+        const isUnanswered = !it.userAnswer || String(it.userAnswer).trim() === '';
+        const statusText = it.isCorrect
+          ? 'Đúng'
+          : (isUnanswered ? 'Chưa trả lời' : 'Trả lời sai');
+        const statusColor = it.isCorrect
+          ? 'text-green-600'
+          : 'text-red-600';
+
+        let bodyOptionsHtml = '';
+        if (it.type === 'mcq' && it.options) {
+          bodyOptionsHtml = `
+            <div class="space-y-2.5 text-[13.5px]">
+              ${['A', 'B', 'C', 'D'].map(optKey => {
+                const isRightOpt = it.answer === optKey;
+                const isUserOpt = it.userAnswer === optKey;
+                let rowCls = 'border border-gray-200 bg-white text-gray-800';
+                let badgeHtml = '';
+
+                if (isRightOpt) {
+                  rowCls = 'border border-green-500 bg-[#edf9f0] text-green-900 font-medium';
+                  badgeHtml = `<span class="text-xs font-bold text-green-700 whitespace-nowrap">✓ Đáp án đúng</span>`;
+                } else if (isUserOpt && !isRightOpt) {
+                  rowCls = 'border border-red-400 bg-[#fdf0f0] text-red-900';
+                  badgeHtml = `<span class="text-xs font-bold text-red-600 whitespace-nowrap">✕ Bạn chọn</span>`;
+                }
+
+                return `
+                  <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded ${rowCls}">
+                    <label class="flex items-center gap-2.5 pointer-events-none">
+                      <input type="radio" ${isUserOpt ? 'checked' : ''} disabled class="accent-uehTeal" />
+                      <span><span class="mr-1.5">${optKey.toLowerCase()}.</span>${it.options[optKey]}</span>
+                    </label>
+                    ${badgeHtml}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (it.type === 'tfng') {
+          bodyOptionsHtml = `
+            <div class="space-y-2 text-[13.5px]">
+              ${['TRUE', 'FALSE', 'NOT GIVEN'].map(choice => {
+                const isRightOpt = it.answer === choice;
+                const isUserOpt = it.userAnswer === choice;
+                let rowCls = 'border border-gray-200 bg-white text-gray-800';
+                let badgeHtml = '';
+
+                if (isRightOpt) {
+                  rowCls = 'border border-green-500 bg-[#edf9f0] text-green-900 font-medium';
+                  badgeHtml = `<span class="text-xs font-bold text-green-700 whitespace-nowrap">✓ Đáp án đúng</span>`;
+                } else if (isUserOpt && !isRightOpt) {
+                  rowCls = 'border border-red-400 bg-[#fdf0f0] text-red-900';
+                  badgeHtml = `<span class="text-xs font-bold text-red-600 whitespace-nowrap">✕ Bạn chọn</span>`;
+                }
+
+                return `
+                  <div class="flex items-center justify-between gap-3 px-3.5 py-2 rounded ${rowCls}">
+                    <label class="flex items-center gap-2.5 pointer-events-none">
+                      <input type="radio" ${isUserOpt ? 'checked' : ''} disabled class="accent-uehTeal" />
+                      <span>${choice}</span>
+                    </label>
+                    ${badgeHtml}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          // Dạng điền từ Listening Part 2 hoặc Reading Passage 2
+          bodyOptionsHtml = `
+            <div class="space-y-2 text-[13.5px]">
+              ${!it.isCorrect ? `
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded border border-red-400 bg-[#fdf0f0] text-red-900">
+                  <span>Câu trả lời của bạn: <strong>${it.userAnswer || '(Chưa trả lời)'}</strong></span>
+                  <span class="text-xs font-bold text-red-600">✕ Sai / Bỏ trống</span>
+                </div>
+              ` : ''}
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded border border-green-500 bg-[#edf9f0] text-green-900 font-medium">
+                <span>Đáp án: <strong>${it.answer}</strong></span>
+                <span class="text-xs font-bold text-green-700">✓ Đáp án đúng</span>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div id="rev-${it.id}" class="border border-gray-200 rounded mb-5 overflow-hidden bg-white">
+            <!-- Header xám nhạt giống ảnh mẫu -->
+            <div class="bg-[#f8f9fa] border-b border-gray-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-sm text-gray-800">${it.displayTitle}</span>
+                <span class="font-semibold ${statusColor}">${statusText}</span>
+                <span class="text-gray-400">${it.section}</span>
+              </div>
+              ${it.isFlagged ? '<span class="text-red-600 font-semibold">⚑ Đã đặt cờ</span>' : ''}
+            </div>
+
+            <!-- Thân câu hỏi + các lựa chọn + khung Hướng dẫn giải chi tiết -->
+            <div class="p-4 sm:p-5">
+              <p class="text-[14px] text-gray-800 mb-4 leading-relaxed">
+                ${it.questionText || ''}
+              </p>
+
+              ${bodyOptionsHtml}
+
+              <!-- Khung Hướng dẫn giải chi tiết viền trái màu cam y hệt ảnh -->
+              <div class="mt-4 bg-[#fff8f3] border-l-4 border-uehOrange rounded-r px-4 py-3 text-xs text-gray-800 leading-relaxed">
+                <div class="font-bold text-gray-900 mb-1">Hướng dẫn giải chi tiết:</div>
+                <div>• ${it.explanation}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') : `
+        <div class="border border-gray-200 rounded p-8 text-center text-xs text-gray-500 mb-5">
+          Không có câu hỏi nào thuộc bộ lọc hiện tại.
+        </div>
+      `;
+
+      const navBoxesHtml = rev.itemResults.map(it => `
+        <div onclick="document.getElementById('rev-${it.id}')?.scrollIntoView({behavior:'smooth', block:'center'})"
+          title="${it.displayTitle}"
+          class="q-nav-box ${it.isCorrect ? 'review-correct' : 'review-wrong'} ${it.isFlagged ? 'flagged' : ''}">
+          <span class="pt-0.5 text-[10px]">${it.navLabel}</span>
+          <div class="q-nav-bottom">${it.isCorrect ? '✓' : '✕'}</div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-9 bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+            <div class="text-xs text-gray-500 mb-2">
+              Trang chủ <span class="mx-1">›</span> Kết quả bài thi <span class="mx-1">›</span> Xem lại
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">${rev.title}</h1>
+            <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-4"></div>
+
+            <!-- BẢNG THÔNG TIN KẾT QUẢ -->
+            <table class="w-full text-xs border border-gray-200 mb-5">
+              <tbody>
+                <tr class="border-b border-gray-200 bg-gray-50">
+                  <td class="py-2 px-3 font-bold text-gray-700 w-44">Bắt đầu vào lúc</td>
+                  <td class="py-2 px-3 text-gray-800">${rev.startedAt}</td>
+                </tr>
+                <tr class="border-b border-gray-200">
+                  <td class="py-2 px-3 font-bold text-gray-700">Trạng thái</td>
+                  <td class="py-2 px-3 text-gray-800">Đã xong</td>
+                </tr>
+                <tr class="border-b border-gray-200 bg-gray-50">
+                  <td class="py-2 px-3 font-bold text-gray-700">Kết thúc lúc</td>
+                  <td class="py-2 px-3 text-gray-800">${rev.finishedAt}</td>
+                </tr>
+                <tr class="border-b border-gray-200">
+                  <td class="py-2 px-3 font-bold text-gray-700">Thời gian thực hiện</td>
+                  <td class="py-2 px-3 text-gray-800">${rev.elapsedFormatted}</td>
+                </tr>
+                <tr class="border-b border-gray-200 bg-gray-50">
+                  <td class="py-2 px-3 font-bold text-gray-700">Số mục đúng</td>
+                  <td class="py-2 px-3 font-bold text-uehTeal">${rev.correctCount} trên ${rev.totalCount} mục chấm điểm</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-bold text-gray-700">Điểm</td>
+                  <td class="py-2 px-3 font-extrabold text-sm text-uehOrange">${rev.score} trên ${rev.scale} (${rev.percentage}%)</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- MỞ KHÓA AUDIO SCRIPT SAU KHI NỘP BÀI -->
+            <details class="mb-5 bg-[#f8fafc] border border-teal-200 rounded p-3.5 text-xs">
+              <summary class="font-bold text-uehTeal cursor-pointer select-none">
+                📜 Xem Audio Script Listening Part 1 & Part 2 (Đã mở khóa sau khi nộp bài)
+              </summary>
+              <div class="mt-3 space-y-3 text-gray-700 leading-relaxed border-t border-gray-200 pt-3">
+                <div>
+                  <div class="font-bold text-gray-800 mb-1">Audio Script — Part 1 (NovaRetail Interview):</div>
+                  <div class="whitespace-pre-line bg-white p-3 rounded border border-gray-200">${exam.listening.part1.script}</div>
+                </div>
+                <div>
+                  <div class="font-bold text-gray-800 mb-1">Audio Script — Part 2 (Gap-Fill Summary):</div>
+                  <div class="whitespace-pre-line bg-white p-3 rounded border border-gray-200">${exam.listening.part2.script}</div>
+                </div>
+              </div>
+            </details>
+
+            <!-- 3 TAB LỌC GIỐNG HỆT ẢNH MẪU: Tất cả | Câu sai / chưa làm | Đã đặt cờ -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="state.reviewFilter = 'all'; render();"
+                  class="px-3.5 py-2 text-xs font-semibold rounded border transition-colors ${state.reviewFilter === 'all' ? 'bg-uehTeal text-white border-uehTeal' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}">
+                  Tất cả (${rev.totalCount})
+                </button>
+                <button onclick="state.reviewFilter = 'wrong'; render();"
+                  class="px-3.5 py-2 text-xs font-semibold rounded border transition-colors ${state.reviewFilter === 'wrong' ? 'bg-uehTeal text-white border-uehTeal' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}">
+                  Câu sai / chưa làm (${wrongOrUnansweredCount})
+                </button>
+                <button onclick="state.reviewFilter = 'flagged'; render();"
+                  class="px-3.5 py-2 text-xs font-semibold rounded border transition-colors ${state.reviewFilter === 'flagged' ? 'bg-uehTeal text-white border-uehTeal' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}">
+                  Đã đặt cờ (${flaggedCount})
+                </button>
+              </div>
+              <button onclick="navigateTo('home')" class="px-3.5 py-2 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded">
+                Hoàn thành việc xem lại
+              </button>
+            </div>
+
+            <div>${itemsHtml}</div>
+          </div>
+
+          <!-- SIDEBAR XEM LẠI -->
+          <div class="lg:col-span-3 lg:sticky lg:top-4">
+            <div class="bg-[#f8f9fa] border border-gray-200 rounded p-4">
+              <div class="flex items-center gap-2 font-bold text-gray-800 text-sm pb-2.5 mb-3 border-b border-gray-200">
+                <span class="w-6 h-6 rounded bg-uehOrange text-white flex items-center justify-center text-xs">✳</span>
+                <span>Bảng câu hỏi</span>
+              </div>
+              <div class="flex flex-wrap gap-1 mb-3">
+                ${navBoxesHtml}
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-gray-600 pt-2 border-t border-gray-200 mb-2">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-green-600 inline-block rounded-xs"></span> Đúng</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-red-600 inline-block rounded-xs"></span> Sai / bỏ trống</span>
+              </div>
+              <button onclick="navigateTo('home')" class="text-xs font-semibold text-uehOrange hover:underline">
+                Hoàn thành việc xem lại
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÀN HÌNH 6: TẠO ĐỀ CÁ NHÂN ---
+    function renderCustomExamScreen() {
+      const sampleJson = JSON.stringify(DEFAULT_EXAMS[0], null, 2);
+      return `
+        <div class="bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+          <div class="text-xs text-gray-500 mb-2">Trang chủ <span class="mx-1">›</span> Tạo đề cá nhân</div>
+          <h1 class="text-2xl font-bold text-gray-800">Tạo đề thi COB2 cá nhân</h1>
+          <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-4"></div>
+          <p class="text-xs text-gray-600 mb-4">
+            Bạn có thể nhân bản cấu trúc Đề KTHP COB2 Số 1 bên dưới, chỉnh sửa câu hỏi Listening, Vocabulary, Reading và lưu vào ngân hàng đề cá nhân trên trình duyệt. Hệ thống sẽ tự động áp dụng đúng quy tắc phân trang (Listening 2 Parts/trang, Vocabulary 1 câu/trang, Reading 1 Part/trang).
+          </p>
+
+          <div class="mb-3 flex flex-wrap gap-2">
+            <button type="button" onclick="document.getElementById('custom-json-area').value = decodeURIComponent('${encodeURIComponent(sampleJson)}')"
+              class="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded text-gray-700 font-medium">
+              Nạp mẫu cấu trúc Đề số 1
+            </button>
+          </div>
+
+          <textarea id="custom-json-area" rows="14"
+            placeholder="Dán dữ liệu JSON đề thi COB2 tại đây..."
+            class="w-full font-mono text-xs border border-gray-300 rounded p-3 focus:outline-none focus:border-uehTeal mb-4"></textarea>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="navigateTo('home')" class="px-4 py-2 text-xs bg-gray-100 border border-gray-300 rounded text-gray-700">
+              Hủy
+            </button>
+            <button type="button" onclick="saveCustomExamFromJson()" class="px-5 py-2 text-xs font-semibold bg-uehTeal hover:bg-uehTealDark text-white rounded">
+              Lưu đề thi mới
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveCustomExamFromJson() {
+      const raw = document.getElementById('custom-json-area')?.value || '';
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.title || !parsed.listening || !parsed.vocabulary || !parsed.reading) {
+          throw new Error('Thiếu trường dữ liệu bắt buộc (title, listening, vocabulary, reading).');
+        }
+        parsed.id = 'custom_' + Date.now();
+        const savedCustom = JSON.parse(localStorage.getItem(STORAGE_KEY_EXAMS) || '[]');
+        savedCustom.push(parsed);
+        localStorage.setItem(STORAGE_KEY_EXAMS, JSON.stringify(savedCustom));
+        state.exams = [...DEFAULT_EXAMS, ...savedCustom];
+        showToast('Đã lưu đề thi COB2 mới thành công!');
+        navigateTo('home');
+      } catch (err) {
+        showModal('Lỗi định dạng JSON', 'Không thể đọc dữ liệu đề thi: ' + err.message, null, 'Đóng');
+      }
+    }
+
+    // --- MÀN HÌNH 7: LỊCH SỬ LUYỆN THI ---
+    function renderHistoryScreen() {
+      const rows = state.history.length ? state.history.map((h, idx) => `
+        <tr class="border-b border-gray-200 hover:bg-gray-50 text-xs">
+          <td class="py-3 px-3 font-medium text-gray-800">${idx + 1}</td>
+          <td class="py-3 px-3 font-semibold text-uehOrange">${h.title}</td>
+          <td class="py-3 px-3 text-gray-600">${h.finishedAt}</td>
+          <td class="py-3 px-3 text-gray-600">${h.elapsedFormatted}</td>
+          <td class="py-3 px-3 font-bold text-uehTeal">${h.correctCount}/${h.totalCount}</td>
+          <td class="py-3 px-3 font-extrabold text-uehOrange">${h.score}/${h.scale}</td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openHistoryReview(${idx})" class="px-3 py-1 bg-uehTeal text-white rounded hover:bg-uehTealDark">
+              Xem lại
+            </button>
+          </td>
+        </tr>
+      `).join('') : `
+        <tr>
+          <td colspan="7" class="py-8 text-center text-xs text-gray-500">
+            Bạn chưa có lượt hoàn thành bài thi COB2 nào. Hãy vào Trang chủ để bắt đầu làm bài!
+          </td>
+        </tr>
+      `;
+
+      return `
+        <div class="bg-white border border-gray-200 rounded p-5 sm:p-6 shadow-sm">
+          <div class="text-xs text-gray-500 mb-2">Trang chủ <span class="mx-1">›</span> Lịch sử luyện thi</div>
+          <h1 class="text-2xl font-bold text-gray-800">Lịch sử luyện thi học phần COB2</h1>
+          <div class="w-12 h-[3px] bg-uehOrange mt-2 mb-4"></div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border border-gray-200">
+              <thead class="bg-[#f7f7f7] border-b border-gray-200 text-xs text-gray-700">
+                <tr>
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Tên bài thi</th>
+                  <th class="py-2.5 px-3">Thời điểm nộp</th>
+                  <th class="py-2.5 px-3">Thời gian làm</th>
+                  <th class="py-2.5 px-3">Số câu đúng</th>
+                  <th class="py-2.5 px-3">Điểm số</th>
+                  <th class="py-2.5 px-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openHistoryReview(idx) {
+      const rec = state.history[idx];
+      if (!rec) return;
+      state.reviewData = rec;
+      state.reviewFilter = 'all';
+      navigateTo('review');
+    }
+
+    // =========================================================================
+    // 8. HÀM RENDER CHÍNH
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app-root');
+      if (!root) return;
+
+      switch (state.view) {
+        case 'home':
+          root.innerHTML = renderHomeOrCourse(false);
+          break;
+        case 'course':
+          root.innerHTML = renderHomeOrCourse(true);
+          break;
+        case 'setup':
+          root.innerHTML = renderSetupScreen();
+          break;
+        case 'exam':
+          root.innerHTML = renderExamScreen();
+          break;
+        case 'summary':
+          root.innerHTML = renderSummaryScreen();
+          break;
+        case 'review':
+          root.innerHTML = renderReviewScreen();
+          break;
+        case 'custom':
+          root.innerHTML = renderCustomExamScreen();
+          break;
+        case 'history':
+          root.innerHTML = renderHistoryScreen();
+          break;
+        default:
+          root.innerHTML = renderHomeOrCourse(false);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
