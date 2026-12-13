@@ -1173,8 +1173,9 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
       confirmBtn.textContent = confirmLabel;
       modalCallback = onConfirm;
       confirmBtn.onclick = () => {
+        const cb = modalCallback;
         closeModal();
-        if (typeof modalCallback === 'function') modalCallback();
+        if (typeof cb === 'function') cb();
       };
       const modal = document.getElementById('custom-modal');
       modal.classList.remove('hidden');
@@ -1182,6 +1183,7 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
     }
 
     function closeModal() {
+      modalCallback = null;
       const modal = document.getElementById('custom-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -1814,7 +1816,7 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
       if (!state.session) return;
       const exam = getActiveExamData();
       const items = getAllGradedItems(exam);
-      const answeredCount = items.filter(it => state.session.answers[it.id] && it.session.answers[it.id].trim() !== '').length;
+      const answeredCount = items.filter(it => state.session.answers[it.id] && String(state.session.answers[it.id]).trim() !== '').length;
       const unanswered = items.length - answeredCount;
 
       const msg = unanswered > 0
@@ -1826,101 +1828,66 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
 
     function submitExamSession() {
       if (!state.session) return;
-      stopAllAudio();
-      stopTimer();
+      try {
+        stopAllAudio();
+        stopTimer();
 
-      const exam = getActiveExamData();
-      const items = getAllGradedItems(exam);
-      const now = new Date();
-      const started = new Date(state.session.startedAt);
-      const elapsedSec = Math.max(1, Math.round((now - started) / 1000));
+        const currentSession = state.session;
+        const exam = getActiveExamData();
+        const items = getAllGradedItems(exam);
+        const now = new Date();
+        const started = new Date(currentSession.startedAt || now.toISOString());
+        const elapsedSec = Math.max(1, Math.round((now - started) / 1000));
 
-      let correctCount = 0;
-      const results = items.map(it => {
-        const rawUser = (state.session.answers[it.id] || '').trim();
-        const isCorrect = rawUser.toLowerCase() === it.answer.toLowerCase();
-        if (isCorrect) correctCount++;
-        return {
-          ...it,
-          userAnswer: rawUser,
-          isCorrect,
-          isFlagged: !!state.session.flags[it.id]
+        let correctCount = 0;
+        const results = items.map(it => {
+          const rawUser = String(currentSession.answers[it.id] || '').trim();
+          const expectedAns = String(it.answer || '').trim();
+          const isCorrect = rawUser.toLowerCase() === expectedAns.toLowerCase();
+          if (isCorrect) correctCount++;
+          return {
+            ...it,
+            userAnswer: rawUser,
+            isCorrect,
+            isFlagged: !!(currentSession.flags && currentSession.flags[it.id])
+          };
+        });
+
+        const totalCount = Math.max(1, items.length);
+        const scale = Number(currentSession.scale) || 10;
+        const rawScore = (correctCount / totalCount) * scale;
+        const formattedScore = scale === 10
+          ? Number(rawScore.toFixed(2))
+          : Math.round(rawScore);
+
+        const attemptRecord = {
+          attemptId: 'ATT_' + Date.now(),
+          examId: currentSession.examId,
+          title: currentSession.title,
+          startedAt: currentSession.startedAt || now.toISOString(),
+          finishedAt: now.toISOString(),
+          elapsedSeconds: elapsedSec,
+          correctCount,
+          totalCount: items.length,
+          scale,
+          score: formattedScore,
+          percentage: Math.round((correctCount / totalCount) * 100),
+          examSnapshot: exam,
+          results
         };
-      });
 
-      const rawScore = (correctCount / items.length) * state.session.scale;
-      const formattedScore = state.session.scale === 10
-        ? Number(rawScore.toFixed(2))
-        : Math.round(rawScore);
+        state.history.unshift(attemptRecord);
+        saveHistory();
 
-      const attemptRecord = {
-        attemptId: 'ATT_' + Date.now(),
-        examId: state.session.examId,
-        title: state.session.title,
-        startedAt: state.session.startedAt,
-        finishedAt: now.toISOString(),
-        elapsedSeconds: elapsedSec,
-        correctCount,
-        totalCount: items.length,
-        scale: state.session.scale,
-        score: formattedScore,
-        percentage: Math.round((correctCount / items.length) * 100),
-        examSnapshot: exam,
-        results
-      };
+        state.session = null;
+        saveSession();
 
-      state.history.unshift(attemptRecord);
-      saveHistory();
-
-      state.session = null;
-      saveSession();
-
-      state.reviewAttemptId = attemptRecord.attemptId;
-      state.reviewFilter = 'all';
-      navigateTo('review');
-    }
-
-    function formatDateTimeVN(isoStr) {
-      const d = new Date(isoStr);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const mo = String(d.getMonth() + 1).padStart(2, '0');
-      const yy = String(d.getFullYear()).slice(-2);
-      return `${hh}:${mm} ${dd}/${mo}/${yy}`;
-    }
-
-    // =========================================================================
-    // 7. CÁC MÀN HÌNH GIAO DIỆN (CHUẨN LMSE UEH)
-    // =========================================================================
-    function render() {
-      const root = document.getElementById('app-root');
-      if (!root) return;
-
-      switch (state.view) {
-        case 'home':
-          root.innerHTML = renderHomeOrCourse(false);
-          break;
-        case 'course':
-          root.innerHTML = renderHomeOrCourse(true);
-          break;
-        case 'setup':
-          root.innerHTML = renderSetupScreen();
-          break;
-        case 'exam':
-          root.innerHTML = renderExamScreen();
-          break;
-        case 'summary':
-          root.innerHTML = renderSummaryScreen();
-          break;
-        case 'review':
-          root.innerHTML = renderReviewScreen();
-          break;
-        case 'history':
-          root.innerHTML = renderHistoryScreen();
-          break;
-        default:
-          root.innerHTML = renderHomeOrCourse(false);
+        state.reviewAttemptId = attemptRecord.attemptId;
+        state.reviewFilter = 'all';
+        navigateTo('review');
+      } catch (err) {
+        console.error('Lỗi khi nộp bài:', err);
+        showToast('Có lỗi xảy ra khi xử lý bài nộp. Đang chuyển sang trang kết quả...');
       }
     }
 
@@ -3187,6 +3154,37 @@ However, scaling quickly requires discipline. Firms must closely monitor raw mat
           `}
         </div>
       `;
+    }
+
+    // --- HÀM ĐỊNH DẠNG NGÀY GIỜ & BỘ ĐIỀU PHỐI RENDER CHÍNH ---
+    function formatDateTimeVN(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(-2)}`;
+    }
+
+    function render() {
+      const root = document.getElementById('app-root');
+      if (!root) return;
+
+      if (state.view === 'home') {
+        root.innerHTML = renderHomeOrCourse(false);
+      } else if (state.view === 'course') {
+        root.innerHTML = renderHomeOrCourse(true);
+      } else if (state.view === 'setup') {
+        root.innerHTML = renderSetupScreen();
+      } else if (state.view === 'exam') {
+        root.innerHTML = renderExamScreen();
+      } else if (state.view === 'summary') {
+        root.innerHTML = renderSummaryScreen();
+      } else if (state.view === 'review') {
+        root.innerHTML = renderReviewScreen();
+      } else if (state.view === 'history') {
+        root.innerHTML = renderHistoryScreen();
+      } else {
+        root.innerHTML = renderHomeOrCourse(false);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
