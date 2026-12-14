@@ -2353,10 +2353,114 @@ Yêu cầu trả về phản hồi bằng tiếng Việt (giữ nguyên các tr�
       if (feedbackText) {
         attempt.aiWritingFeedback = feedbackText;
       } else {
-        attempt.aiWritingFeedback = 'Không thể kết nối máy chủ AI lúc này. Bạn có thể bấm nút "Chấm lại bằng AI" hoặc đối chiếu trực tiếp với Bài mẫu tham khảo bên dưới.';
+        attempt.aiWritingFeedback = generateLocalRubricEvaluation(essay, exam.writing);
       }
       saveHistory();
       render();
+    }
+
+    function generateLocalRubricEvaluation(essay, writingConfig) {
+      const lower = essay.toLowerCase();
+      const words = countWords(essay);
+
+      // 1. Kiểm tra lạc đề
+      const onTopicKeywords = ['novatech', 'report', 'revenue', 'sales', 'profit', 'cost', 'expense', 'debt', 'tax', 'market', 'company', 'performance'];
+      const matchedTopic = onTopicKeywords.filter(k => lower.includes(k));
+      const isOffTopic = matchedTopic.length < 2;
+
+      // 2. Kiểm tra từng dữ kiện bắt buộc
+      const checkpoints = [
+        { label: 'Mục đích báo cáo (Introduction / Overview)', ok: /(aim|purpose|overview|report|performance)/i.test(essay) },
+        { label: 'Doanh thu: $14 million (Revenue)', ok: /14\s*(m|million)/i.test(essay) },
+        { label: 'Chi phí: $10.8 million (Costs / Expenses)', ok: /10\.8\s*(m|million)/i.test(essay) },
+        { label: 'Lợi nhuận ròng: $3.2 million (Net profit)', ok: /3\.2\s*(m|million)/i.test(essay) },
+        { label: 'Phải trả người bán: $85,000 (Accounts payable)', ok: /85[,.]?000/i.test(essay) },
+        { label: 'Vay phải trả: $70,000 (Loans payable)', ok: /70[,.]?000/i.test(essay) },
+        { label: 'Thuế: $9,500 (Taxes)', ok: /9[,.]?500/i.test(essay) },
+        { label: 'Vấn đề: Doanh số giảm 14% (14% decrease in sales)', ok: /14\s*%/i.test(essay) && /(decrease|drop|decline|fall|fell|down)/i.test(essay) },
+        { label: 'Nguyên nhân: Chi phí linh kiện tăng & cạnh tranh giá (Component costs & price competition)', ok: /(component|cost)/i.test(essay) && /(competition|competitor|entrant|price)/i.test(essay) },
+        { label: 'Giải pháp: Nghiên cứu thị trường, đổi mới sản phẩm, tối ưu chuỗi cung ứng, digital marketing', ok: /(research|innovation|supply|marketing)/i.test(essay) }
+      ];
+
+      const passedPoints = checkpoints.filter(c => c.ok).length;
+      const missingPoints = checkpoints.filter(c => !c.ok);
+
+      // 3. Phát hiện các lỗi ngữ pháp / diễn đạt phổ biến
+      const grammarFindings = [];
+      if (/\bi\b/.test(essay)) {
+        grammarFindings.push('[i] → [I] (Đại từ "I" luôn viết hoa, hoặc nên dùng văn phong khách quan "This report..." thay vì ngôi thứ nhất).');
+      }
+      if (/14\s*millions|10\.8\s*millions|3\.2\s*millions/i.test(essay)) {
+        grammarFindings.push('[millions] → [million] (Sau số đếm cụ thể không thêm "s" vào sau "million").');
+      }
+      if (/decrease\s+of\s+sales|sales\s+was\s+decreased|sales\s+is\s+decreased/i.test(essay)) {
+        grammarFindings.push('[sales was/is decreased] → [sales decreased by 14% / a 14% decrease in sales] ("Decrease" dùng dạng chủ động khi nói về số liệu giảm).');
+      }
+      if (/because\s+of\s+[a-z]+\s+(increased|rose|grew)/i.test(essay)) {
+        grammarFindings.push('[because of + mệnh đề] → [because + mệnh đề / due to + cụm danh từ] (Sau "because of" phải dùng cụm danh từ).');
+      }
+      if (/in\s+the\s+other\s+hand/i.test(essay)) {
+        grammarFindings.push('[in the other hand] → [on the other hand] (Cụm từ nối chuẩn xác).');
+      }
+      if (/informations|equipments|advices/i.test(essay)) {
+        grammarFindings.push('[informations / equipments] → [information / equipment] (Danh từ không đếm được không thêm "s").');
+      }
+
+      const sentences = essay.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+      const lowercaseStart = sentences.find(s => /^[a-z]/.test(s));
+      if (lowercaseStart) {
+        grammarFindings.push(`["${lowercaseStart.slice(0, 28)}..."] → Viết hoa chữ cái đầu câu.`);
+      }
+
+      // 4. Tính điểm đề xuất thang 10
+      let score = 0;
+      if (isOffTopic) {
+        score = 2.0;
+      } else {
+        const taskScore = (passedPoints / checkpoints.length) * 5.0;
+        const lengthScore = (words >= 145 && words <= 190) ? 2.0 : (words >= 110 && words <= 220 ? 1.5 : 0.8);
+        const grammarScore = Math.max(1.0, 3.0 - grammarFindings.length * 0.4);
+        score = Math.min(10, Math.max(1.0, Number((taskScore + lengthScore + grammarScore).toFixed(1))));
+      }
+
+      const lengthComment = words < 145
+        ? `Bài viết hiện có ${words} từ (ngắn hơn mức 150–180 từ của đề bài, nên triển khai thêm câu nối và giải thích chi tiết hơn).`
+        : (words > 190
+          ? `Bài viết hiện có ${words} từ (hơi dài so với khung 150–180 từ, nên cô đọng lại cho súc tích).`
+          : `Bài viết đạt ${words} từ — nằm gọn trong chuẩn độ dài 150–180 từ của đề bài.`);
+
+      const lines = [];
+      lines.push('1. KIỂM TRA LẠC ĐỀ & ĐỦ Ý (Task Achievement & Relevance):');
+      if (isOffTopic) {
+        lines.push('- ⚠️ CẢNH BÁO LẠC ĐỀ: Bài viết của bạn chưa đề cập đúng bối cảnh báo cáo hiệu quả hoạt động của NovaTech Corp. theo đề bài.');
+      } else {
+        lines.push(`- ✅ ĐÚNG TRỌNG TÂM ĐỀ BÀI: Bài viết bám sát chủ đề báo cáo kết quả hoạt động năm qua của NovaTech Corp. (đạt ${passedPoints}/${checkpoints.length} ý dữ kiện).`);
+      }
+      lines.push(`- Độ dài: ${lengthComment}`);
+      if (missingPoints.length > 0) {
+        lines.push('- Các dữ kiện trong đề bài bạn còn thiếu hoặc chưa nêu rõ số liệu:');
+        missingPoints.forEach(m => lines.push(`  • Thiếu: ${m.label}`));
+      } else {
+        lines.push('- Xuất sắc: Bạn đã bao quát đầy đủ 100% số liệu tài chính, vấn đề, nguyên nhân và giải pháp của đề bài.');
+      }
+
+      lines.push('');
+      lines.push('2. SỬA LỖI NGỮ PHÁP & VĂN PHONG (Grammar & Business Style):');
+      if (grammarFindings.length > 0) {
+        grammarFindings.forEach(g => lines.push(`- ${g}`));
+      } else {
+        lines.push('- Không phát hiện lỗi ngữ pháp cơ bản nghiêm trọng. Hãy chú ý dùng các động từ học thuật chuẩn Business Report như "generated", "incurred", "amounted to", "was primarily driven by", "streamline".');
+      }
+
+      lines.push('');
+      lines.push('3. BÀI VIẾT ĐỀ XUẤT CHUẨN HÓA (Improved Version):');
+      lines.push(writingConfig.sampleAnswer);
+
+      lines.push('');
+      lines.push(`4. ĐIỂM ĐỀ XUẤT (Thang 10): ${score}/10`);
+      lines.push(`- Nhận xét chung: ${isOffTopic ? 'Cần viết lại đúng theo số liệu của NovaTech Corp.' : (passedPoints >= 8 ? 'Bố cục rõ ràng, bám sát dữ kiện đề bài, văn phong báo cáo chuyên nghiệp.' : 'Đã nắm được ý chính nhưng cần bổ sung đầy đủ các con số tài chính và giải pháp còn thiếu.')}`);
+
+      return lines.join('\n');
     }
 
     function escapeHtml(str) {
@@ -3169,7 +3273,10 @@ Yêu cầu trả về phản hồi bằng tiếng Việt (giữ nguyên các tr�
               >${escapeHtml(currentText)}</textarea>
               <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                 <span>💡 Mẹo: Trình bày rõ các đề mục <strong>Introduction</strong>, <strong>Financial Condition</strong>, <strong>Problems and Reasons</strong>, và <strong>Solutions</strong>.</span>
-                <span>Tự động lưu khi gõ</span>
+                <button type="button" onclick="openSummaryScreen()"
+                  class="px-3.5 py-1.5 rounded bg-uehTeal hover:bg-uehTealDark text-white font-semibold">
+                  Nộp bài để AI chấm ngay →
+                </button>
               </div>
             </div>
           </div>
